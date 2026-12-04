@@ -424,7 +424,7 @@ export async function obtenerTiposMovimiento() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("tipos_movimiento")
-    .select("id, codigo, nombre, impacto, requiere_adjunto, unidad")
+    .select("id, codigo, nombre, impacto, requiere_adjunto, unidad, grupo")
     .order("nombre");
   return data ?? [];
 }

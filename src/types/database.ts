@@ -434,6 +434,7 @@ export type Database = {
         Row: {
           codigo: string;
           created_at: string;
+          grupo: string | null;
           id: string;
           impacto: string;
           nombre: string;
@@ -444,6 +445,7 @@ export type Database = {
         Insert: {
           codigo: string;
           created_at?: string;
+          grupo?: string | null;
           id?: string;
           impacto: string;
           nombre: string;
@@ -454,6 +456,7 @@ export type Database = {
         Update: {
           codigo?: string;
           created_at?: string;
+          grupo?: string | null;
           id?: string;
           impacto?: string;
           nombre?: string;

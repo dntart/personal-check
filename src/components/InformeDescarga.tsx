@@ -29,7 +29,9 @@ const TIPOS_ESPECIFICOS: { codigo: string; label: string }[] = [
   { codigo: "dia_extra_trabajado", label: "Día extra trabajado" },
   { codigo: "hora_extra_trabajada", label: "Hora extra trabajada" },
   { codigo: "falta_injustificada", label: "Falta injustificada" },
-  { codigo: "falta_justificada", label: "Falta justificada" },
+  { codigo: "falta_justificada", label: "Otras razones particulares" },
+  { codigo: "certificado_medico", label: "Certificado médico" },
+  { codigo: "certificado_estudio", label: "Certificado de estudio" },
   { codigo: "tardanza_injustificada", label: "Tardanza injustificada" },
   { codigo: "tardanza_justificada", label: "Tardanza justificada" },
   {

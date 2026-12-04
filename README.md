@@ -78,6 +78,11 @@ proyecto compartido del portfolio):
     bloquea el soft-delete de `operarios` (`deleted_at`) a quien no sea
     Admin, espejo a nivel de base del mismo permiso que ya tenía
     "Eliminar personal" en el código
+19. `20261204_personalcheck_subcategorias_falta_justificada.sql` — convierte
+    "Falta justificada" en 4 subcategorías (Día compensado / Certificado
+    médico / Certificado de estudio / Otras razones particulares), agrega
+    la columna `grupo` para agruparlas en el desplegable, y absorbe "Día
+    compensado tomado" ahí adentro sin tocar sus movimientos ya cargados
 
 Además, en **Project Settings > Data API**, el schema `personalcheck` y sus
 10 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"

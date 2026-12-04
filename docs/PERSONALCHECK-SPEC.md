@@ -91,22 +91,24 @@ El saldo de cada persona **nunca se calcula a partir del reloj de fichaje**. Se 
 
 **Catálogo fijo de tipos de movimiento**:
 
-| Tipo                            | Unidad                      | Efecto en el saldo (días)                                              | Requiere adjunto                                                                                                       |
-| ------------------------------- | --------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Falta injustificada             | Días                        | Resta                                                                  | No                                                                                                                     |
-| Falta justificada               | Días                        | **Neutro — no suma ni resta** (queda solo registrada, con certificado) | **Sí, obligatorio** — TEMPORAL: desactivado desde 2026-09-17 (a pedido de Dante), no bloquea la carga; ver nota debajo |
-| Día extra trabajado             | Días                        | Suma                                                                   | No                                                                                                                     |
-| Hora extra trabajada            | **Minutos** (bloques de 30) | **Siempre neutro — nunca toca el saldo en días**                       | No                                                                                                                     |
-| Día compensado tomado           | Días                        | Resta                                                                  | No                                                                                                                     |
-| Ajuste manual                   | Días                        | Variable — el signo lo define el admin al cargar la cantidad           | No                                                                                                                     |
-| Tardanza injustificada          | **Minutos**                 | **Siempre neutro — nunca toca el saldo en días**                       | No                                                                                                                     |
-| Tardanza justificada            | **Minutos**                 | **Siempre neutro — nunca toca el saldo en días**                       | No                                                                                                                     |
-| Salida anticipada injustificada | **Minutos** (bloques de 30) | **Siempre neutro — nunca toca el saldo en días**                       | No                                                                                                                     |
-| Salida anticipada justificada   | **Minutos** (bloques de 30) | **Siempre neutro — nunca toca el saldo en días**                       | No                                                                                                                     |
-| Licencia Anual Ordinaria        | Días                        | **Neutro — no suma ni resta** (banco compensatorio es otra cuenta)     | No                                                                                                                     |
-| Licencia Extraordinaria         | Días                        | **Neutro — no suma ni resta** (banco compensatorio es otra cuenta)     | No                                                                                                                     |
-| Cambio de día                   | Días                        | **Neutro — no suma ni resta** (aviso, no movimiento de saldo)          | No                                                                                                                     |
-| Cambio de horario               | **Minutos**                 | **Neutro — no suma ni resta** (aviso, no movimiento de saldo)          | No                                                                                                                     |
+| Tipo                                           | Unidad                      | Efecto en el saldo (días)                                          | Requiere adjunto                     |
+| ---------------------------------------------- | --------------------------- | ------------------------------------------------------------------ | ------------------------------------ |
+| Falta injustificada                            | Días                        | Resta                                                              | No                                   |
+| Falta justificada — Día compensado             | Días                        | **Resta** (es `compensado_tomado`, ver nota 2026-12-04 debajo)     | No                                   |
+| Falta justificada — Certificado médico         | Días                        | **Neutro — no suma ni resta**                                      | No, por el momento (ver nota debajo) |
+| Falta justificada — Certificado de estudio     | Días                        | **Neutro — no suma ni resta**                                      | No, por el momento (ver nota debajo) |
+| Falta justificada — Otras razones particulares | Días                        | **Neutro — no suma ni resta**                                      | No, por el momento (ver nota debajo) |
+| Día extra trabajado                            | Días                        | Suma                                                               | No                                   |
+| Hora extra trabajada                           | **Minutos** (bloques de 30) | **Siempre neutro — nunca toca el saldo en días**                   | No                                   |
+| Ajuste manual                                  | Días                        | Variable — el signo lo define el admin al cargar la cantidad       | No                                   |
+| Tardanza injustificada                         | **Minutos**                 | **Siempre neutro — nunca toca el saldo en días**                   | No                                   |
+| Tardanza justificada                           | **Minutos**                 | **Siempre neutro — nunca toca el saldo en días**                   | No                                   |
+| Salida anticipada injustificada                | **Minutos** (bloques de 30) | **Siempre neutro — nunca toca el saldo en días**                   | No                                   |
+| Salida anticipada justificada                  | **Minutos** (bloques de 30) | **Siempre neutro — nunca toca el saldo en días**                   | No                                   |
+| Licencia Anual Ordinaria                       | Días                        | **Neutro — no suma ni resta** (banco compensatorio es otra cuenta) | No                                   |
+| Licencia Extraordinaria                        | Días                        | **Neutro — no suma ni resta** (banco compensatorio es otra cuenta) | No                                   |
+| Cambio de día                                  | Días                        | **Neutro — no suma ni resta** (aviso, no movimiento de saldo)      | No                                   |
+| Cambio de horario                              | **Minutos**                 | **Neutro — no suma ni resta** (aviso, no movimiento de saldo)      | No                                   |
 
 > **AGREGADO 2026-09-22** — "Día/hora extra trabajado" solo dejaba cargar
 > en días: si alguien se quedó 1 hora de más, no había forma de
@@ -165,6 +167,25 @@ El saldo de cada persona **nunca se calcula a partir del reloj de fichaje**. Se 
 > exigirlo (descomentar) en cuanto el upload de fotos esté implementado —
 > esto NO cambia la decisión de negocio de que sigue siendo obligatorio en
 > el diseño, solo que no se puede hacer cumplir todavía.
+
+> **CORREGIDO 2026-12-04** — reemplaza la nota TEMPORAL de arriba: "Falta
+> justificada" se dividió en 4 subcategorías porque supervisores estaban
+> cargando un día compensado como "Falta justificada" (al ser neutro, el
+> día nunca se restaba del saldo — caso real detectado por Dante
+> descargando el resumen y buscando "compensado" en las observaciones).
+> **Día compensado** (código `compensado_tomado`, reutilizado sin cambios —
+> sigue restando) se absorbe como subcategoría, deja de ser una opción
+> suelta en el desplegable. Se agregan **Certificado médico** y
+> **Certificado de estudio** (ambas neutras). "Falta justificada" (código
+> `falta_justificada`, reutilizado) se renombra a **Otras razones
+> particulares** — las novedades históricas ya cargadas con ese código
+> quedan así automáticamente, sin migrar datos. El adjunto deja de estar
+> marcado como obligatorio en el diseño para las 4 (a pedido explícito de
+> Dante: "no tengo habilitado para subir imágenes") — ya no es una excepción
+> temporal, es la decisión vigente hasta que se implemente el upload.
+> Agrupadas visualmente en el desplegable bajo el encabezado "Falta
+> justificada" (columna `grupo` nueva en `tipos_movimiento`, migración
+> `20261204_personalcheck_subcategorias_falta_justificada.sql`).
 
 > **ACTUALIZADO 2026-09-15** — esto reemplaza la decisión de más abajo que
 > decía "no volver a preguntar". Caso real: el personal a veces ficha tarde
@@ -259,7 +280,7 @@ Ver el prototipo para el detalle visual exacto. Resumen funcional:
 - Multi-tenant por fila con RLS, no un proyecto Supabase por cliente
 - Catálogo de tipos de movimiento fijo para el MVP (no configurable por organización)
 - Horarios versionados por fecha, no solo "horario actual"
-- Falta justificada = neutra, nunca resta ni suma, requiere adjunto obligatorio
+- Falta justificada = 4 subcategorías (Día compensado / Certificado médico / Certificado de estudio / Otras razones particulares); solo Día compensado resta — las otras 3 son neutras. Ninguna con adjunto obligatorio por el momento (ver nota 2026-12-04)
 - Sin portal de autoservicio para el personal
 - Sin integración de nómina/liquidación de sueldos en el MVP
 - Alta de admin exclusivamente por invitación de correo; primer admin de cada organización se siembra manualmente

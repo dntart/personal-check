@@ -13,6 +13,7 @@ type Tipo = {
   nombre: string;
   unidad: string;
   requiere_adjunto: boolean;
+  grupo: string | null;
 };
 
 type MovimientoActual = {
@@ -60,6 +61,13 @@ export function EditarNovedadForm({
   // minutos que se cargue distinto, así que alcanza con mirar la unidad.
   const esMinutos = tipoSeleccionado?.unidad === "minutos";
 
+  // Subcategorías (ver NovedadForm) agrupadas con <optgroup> en el
+  // desplegable — el resto sigue suelto, igual que siempre.
+  const sinGrupo = tipos.filter((t) => !t.grupo);
+  const grupos = [
+    ...new Set(tipos.map((t) => t.grupo).filter(Boolean)),
+  ] as string[];
+
   // Si todavía es el mismo tipo que ya tenía cargado, mantenemos la
   // cantidad tal cual estaba — si cambió a otro tipo, un valor por defecto
   // razonable para ese tipo (mismo criterio que al cargar una nueva).
@@ -81,10 +89,21 @@ export function EditarNovedadForm({
           onChange={(e) => setTipoId(e.target.value)}
           className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-acento"
         >
-          {tipos.map((t) => (
+          {sinGrupo.map((t) => (
             <option key={t.id} value={t.id}>
               {t.nombre}
             </option>
+          ))}
+          {grupos.map((grupo) => (
+            <optgroup key={grupo} label={grupo}>
+              {tipos
+                .filter((t) => t.grupo === grupo)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nombre}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
       </div>
