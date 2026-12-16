@@ -35,6 +35,7 @@ export async function invitarSupervisor(
     nombre: formData.get("nombre"),
     email: formData.get("email"),
     areaIds: formData.getAll("areaIds"),
+    operarioId: formData.get("operarioId"),
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
@@ -51,13 +52,17 @@ export async function invitarSupervisor(
     nombre: parsed.data.nombre,
     email: parsed.data.email,
     rol: "supervisor",
+    operario_id: parsed.data.operarioId,
   });
 
   if (errorAdmin) {
+    const mensaje = errorAdmin.message.toLowerCase();
     return {
-      error: errorAdmin.message.toLowerCase().includes("duplicate")
-        ? "Ese email ya es admin o supervisor de esta organización."
-        : "No se pudo crear el supervisor.",
+      error: mensaje.includes("admins_operario_id_unique")
+        ? "Esa ficha de Personal ya está vinculada a otro supervisor."
+        : mensaje.includes("duplicate")
+          ? "Ese email ya es admin o supervisor de esta organización."
+          : "No se pudo crear el supervisor.",
     };
   }
 
@@ -82,6 +87,7 @@ export async function invitarSupervisor(
       email: parsed.data.email,
       rol: "supervisor",
       areaIds: parsed.data.areaIds,
+      operarioId: parsed.data.operarioId,
       yaExistiaEnElPortfolio: resultado.yaExistia,
     },
   });

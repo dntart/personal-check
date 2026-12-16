@@ -83,6 +83,12 @@ proyecto compartido del portfolio):
     médico / Certificado de estudio / Otras razones particulares), agrega
     la columna `grupo` para agruparlas en el desplegable, y absorbe "Día
     compensado tomado" ahí adentro sin tocar sus movimientos ya cargados
+20. `20261216_personalcheck_vincular_supervisor_ficha.sql` — agrega
+    `admins.operario_id` (único) para vincular cada Supervisor con su propia
+    ficha de Personal, y backfillea los 7 supervisores existentes; de acá en
+    más es obligatorio al invitar uno nuevo, y permite bloquear que un
+    Supervisor se cargue novedades a sí mismo (el Admin de organización no
+    tiene esa restricción)
 
 Además, en **Project Settings > Data API**, el schema `personalcheck` y sus
 10 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"

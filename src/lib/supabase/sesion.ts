@@ -34,7 +34,9 @@ export async function obtenerSesion(): Promise<SesionPersonalCheck | null> {
 
   const { data: admin } = await supabase
     .from("admins")
-    .select("id, nombre, email, rol, organizacion_id, organizaciones(nombre)")
+    .select(
+      "id, nombre, email, rol, operario_id, organizacion_id, organizaciones(nombre)",
+    )
     .eq("id", user.id)
     .is("deleted_at", null)
     .maybeSingle();
@@ -55,6 +57,7 @@ export async function obtenerSesion(): Promise<SesionPersonalCheck | null> {
       nombre: admin.nombre,
       email: admin.email,
       rol: admin.rol,
+      operarioId: admin.operario_id,
       organizacionId: admin.organizacion_id,
       organizacionNombre: organizacion?.nombre ?? "",
     };

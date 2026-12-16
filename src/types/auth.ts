@@ -11,6 +11,7 @@ export type SesionPersonalCheck =
       nombre: string;
       email: string;
       rol: "admin" | "supervisor";
+      operarioId: string | null;
       organizacionId: string;
       organizacionNombre: string;
     }

@@ -328,6 +328,30 @@ export async function obtenerOperariosActivos() {
 }
 
 /**
+ * Fichas de personal sin un supervisor ya vinculado (AGREGADO 2026-12-16):
+ * toda invitación de supervisor pide su ficha de Personal — nunca se crea
+ * una nueva en ese flujo, siempre es una ya existente. Se excluyen las que
+ * ya están vinculadas a otro supervisor (`admins.operario_id` es `unique`).
+ */
+export async function obtenerOperariosSinSupervisorVinculado() {
+  const supabase = await createClient();
+  const [{ data: operarios }, { data: vinculados }] = await Promise.all([
+    supabase
+      .from("operarios")
+      .select("id, nombre")
+      .is("deleted_at", null)
+      .eq("activo", true)
+      .order("nombre"),
+    supabase.from("admins").select("operario_id").is("deleted_at", null),
+  ]);
+
+  const idsVinculados = new Set(
+    (vinculados ?? []).map((v) => v.operario_id).filter(Boolean),
+  );
+  return (operarios ?? []).filter((o) => !idsVinculados.has(o.id));
+}
+
+/**
  * Áreas que la sesión actual puede usar para asignar personal. Un Admin de
  * organización ve todas; un Supervisor solo las que le asignaron
  * (admin_areas) — la tabla `areas` en sí no está particionada por RLS

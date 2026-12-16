@@ -35,6 +35,13 @@ export async function cargarNovedad(
     return { error: "No tenés permiso para hacer esto." };
   }
 
+  if (sesion.rol === "supervisor" && sesion.operarioId === operarioId) {
+    return {
+      error:
+        "No podés cargarte novedades a vos mismo — pedíselo al encargado general.",
+    };
+  }
+
   const parsed = cargarNovedadSchema.safeParse({
     operarioId,
     tipoMovimientoId: formData.get("tipoMovimientoId"),

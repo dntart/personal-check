@@ -57,6 +57,7 @@ export type Database = {
           email: string;
           id: string;
           nombre: string;
+          operario_id: string | null;
           organizacion_id: string;
           rol: string;
           updated_at: string;
@@ -67,6 +68,7 @@ export type Database = {
           email: string;
           id: string;
           nombre: string;
+          operario_id?: string | null;
           organizacion_id: string;
           rol?: string;
           updated_at?: string;
@@ -77,6 +79,7 @@ export type Database = {
           email?: string;
           id?: string;
           nombre?: string;
+          operario_id?: string | null;
           organizacion_id?: string;
           rol?: string;
           updated_at?: string;

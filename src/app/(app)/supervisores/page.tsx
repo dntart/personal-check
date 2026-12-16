@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { obtenerSesion } from "@/lib/supabase/sesion";
-import { obtenerAreas } from "@/lib/personal/data";
+import {
+  obtenerAreas,
+  obtenerOperariosSinSupervisorVinculado,
+} from "@/lib/personal/data";
 import { obtenerSupervisores } from "@/lib/personal/supervisores";
 import { InvitarSupervisorForm } from "./InvitarSupervisorForm";
 import { EliminarSupervisorButton } from "./EliminarSupervisorButton";
@@ -13,9 +16,10 @@ export default async function SupervisoresPage() {
   if (!sesion) redirect("/login");
   if (sesion.tipo !== "admin" || sesion.rol !== "admin") redirect("/");
 
-  const [areas, supervisores] = await Promise.all([
+  const [areas, supervisores, operariosDisponibles] = await Promise.all([
     obtenerAreas(),
     obtenerSupervisores(),
+    obtenerOperariosSinSupervisorVinculado(),
   ]);
 
   return (
@@ -78,7 +82,10 @@ export default async function SupervisoresPage() {
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide opacity-60">
           Invitar nuevo
         </h2>
-        <InvitarSupervisorForm areas={areas} />
+        <InvitarSupervisorForm
+          areas={areas}
+          operariosDisponibles={operariosDisponibles}
+        />
       </section>
     </div>
   );
