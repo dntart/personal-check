@@ -57,6 +57,34 @@ export function formatearFecha(fecha: string): string {
   return `${dia}/${mes}/${anio}`;
 }
 
+const NOMBRE_DIA_POR_GETUTCDAY = [
+  "domingo",
+  "lunes",
+  "martes",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sábado",
+];
+
+/**
+ * "2026-12-20" -> "viernes 20 de diciembre de 2026" (AGREGADO 2026-12-16, a
+ * pedido de Dante: varios supervisores cargaron novedades en el mes
+ * equivocado sin notarlo porque el <input type="date"> nativo solo muestra
+ * numeritos chicos — esto se muestra como confirmación legible antes de
+ * guardar). Mismo cuidado que `formatearFecha`: se arma la fecha con
+ * `Date.UTC` y se lee con `getUTCDay()`, nunca con el local time del
+ * browser, para no correrse de día según el huso horario.
+ */
+export function formatearFechaLarga(fecha: string): string {
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  const diaSemana =
+    NOMBRE_DIA_POR_GETUTCDAY[
+      new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay()
+    ];
+  return `${diaSemana} ${dia} de ${NOMBRE_MES[mes - 1].toLowerCase()} de ${anio}`;
+}
+
 /**
  * Efecto de un movimiento sobre el saldo en días (spec sección 5).
  * - suma: se suma la cantidad tal cual (incluye ajuste_manual, donde el

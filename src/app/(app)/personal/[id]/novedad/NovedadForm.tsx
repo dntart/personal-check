@@ -5,7 +5,12 @@ import { cargarNovedad, type EstadoNovedad } from "./actions";
 import {
   OPCIONES_BLOQUE_30,
   formatearMinutosComoHoras,
+  formatearFechaLarga,
 } from "@/lib/personal/reglas";
+
+function hoyISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 type Tipo = {
   id: string;
@@ -28,6 +33,10 @@ export function NovedadForm({
     EstadoNovedad,
     FormData
   >(accionConId, null);
+
+  const [fecha, setFecha] = useState(hoyISO());
+  const esFutura = fecha > hoyISO();
+  const [confirmaFutura, setConfirmaFutura] = useState(false);
 
   const [tipoId, setTipoId] = useState(tipos[0]?.id ?? "");
   const tipoSeleccionado = tipos.find((t) => t.id === tipoId);
@@ -86,9 +95,32 @@ export function NovedadForm({
           name="fecha"
           type="date"
           required
-          defaultValue={new Date().toISOString().slice(0, 10)}
+          value={fecha}
+          onChange={(e) => {
+            setFecha(e.target.value);
+            setConfirmaFutura(false);
+          }}
           className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
         />
+        <p className="rounded-sm border border-borde bg-superficie px-3 py-2 text-base font-semibold">
+          📅 Vas a cargar: {formatearFechaLarga(fecha)}
+        </p>
+        {esFutura && (
+          <div className="flex flex-col gap-2 rounded-sm border border-negativo bg-negativo/10 px-3 py-2">
+            <p className="text-sm font-semibold text-negativo">
+              ⚠️ Esta fecha es a FUTURO. Si cargabas algo atrasado y te
+              confundiste de mes, corregila antes de seguir.
+            </p>
+            <label className="flex items-center gap-2 text-sm text-negativo">
+              <input
+                type="checkbox"
+                checked={confirmaFutura}
+                onChange={(e) => setConfirmaFutura(e.target.checked)}
+              />
+              Confirmo que esta novedad es a futuro, no un error de fecha.
+            </label>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -174,7 +206,7 @@ export function NovedadForm({
 
       <button
         type="submit"
-        disabled={enviando}
+        disabled={enviando || (esFutura && !confirmaFutura)}
         className="mt-2 rounded-sm bg-acento px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         {enviando ? "Guardando…" : "Cargar novedad"}

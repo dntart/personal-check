@@ -3,6 +3,7 @@ import {
   calcularTurno,
   formatearHora,
   formatearFecha,
+  formatearFechaLarga,
   calcularEfecto,
   formatearMinutosComoHoras,
   esAdministracion,
@@ -34,6 +35,15 @@ describe("formatearFecha", () => {
     expect(formatearFecha("2026-09-18")).toBe("18/09/2026");
     expect(formatearFecha("2026-01-01")).toBe("01/01/2026");
     expect(formatearFecha("2026-12-31")).toBe("31/12/2026");
+  });
+});
+
+describe("formatearFechaLarga", () => {
+  it("arma día de la semana, día, mes en palabras y año", () => {
+    expect(formatearFechaLarga("2026-12-20")).toBe(
+      "domingo 20 de diciembre de 2026",
+    );
+    expect(formatearFechaLarga("2026-01-01")).toBe("jueves 1 de enero de 2026");
   });
 });
 
