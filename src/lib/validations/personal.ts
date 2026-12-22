@@ -29,6 +29,7 @@ export const cargarNovedadSchema = z.object({
   fecha: z.string().min(1, "Elegí una fecha"),
   cantidad: z.coerce.number(),
   observaciones: z.string().trim().optional(),
+  horasCompensarMinutos: z.coerce.number().int().min(0).optional(),
 });
 
 export const eliminarPersonalSchema = z.object({

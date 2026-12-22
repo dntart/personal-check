@@ -28,6 +28,7 @@ const TIPOS_ESPECIFICOS: { codigo: string; label: string }[] = [
   { codigo: "compensado_tomado", label: "Día compensado tomado" },
   { codigo: "dia_extra_trabajado", label: "Día extra trabajado" },
   { codigo: "hora_extra_trabajada", label: "Hora extra trabajada" },
+  { codigo: "horas_extra_compensadas", label: "Horas extra compensadas" },
   { codigo: "falta_injustificada", label: "Falta injustificada" },
   { codigo: "falta_justificada", label: "Otras razones particulares" },
   { codigo: "certificado_medico", label: "Certificado médico" },

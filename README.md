@@ -89,6 +89,12 @@ proyecto compartido del portfolio):
     más es obligatorio al invitar uno nuevo, y permite bloquear que un
     Supervisor se cargue novedades a sí mismo (el Admin de organización no
     tiene esa restricción)
+21. `20261222_personalcheck_compensar_horas_extra.sql` — agrega el tipo
+    interno `horas_extra_compensadas` (resta, minutos): al cargar "Día
+    extra trabajado" el admin puede, a su criterio, descontar horas ya
+    acumuladas de "Hora extra trabajada" — nunca aparece suelto en el
+    desplegable, solo se crea junto con el día. El contador de horas extra
+    de la ficha pasa a ser neto (trabajadas menos compensadas)
 
 Además, en **Project Settings > Data API**, el schema `personalcheck` y sus
 10 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"

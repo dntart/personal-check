@@ -14,6 +14,8 @@ import {
   UMBRAL_HORAS_EXTRA_ALTO,
   esBloque30,
   formatearMinutosComoHoras,
+  CODIGO_DIA_EXTRA_TRABAJADO,
+  CODIGO_HORAS_EXTRA_COMPENSADAS,
 } from "@/lib/personal/reglas";
 import { enviarEmail } from "@/lib/resend";
 import { cargarNovedadSchema } from "@/lib/validations/personal";
@@ -48,6 +50,7 @@ export async function cargarNovedad(
     fecha: formData.get("fecha"),
     cantidad: formData.get("cantidad"),
     observaciones: formData.get("observaciones") || undefined,
+    horasCompensarMinutos: formData.get("horasCompensarMinutos") || undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
@@ -72,6 +75,22 @@ export async function cargarNovedad(
     (parsed.data.cantidad <= 0 || parsed.data.cantidad % 30 !== 0)
   ) {
     return { error: `"${tipo.nombre}" se carga en bloques de 30 minutos.` };
+  }
+
+  // Compensar horas extra acumuladas con este día (AGREGADO 2026-12-22):
+  // solo tiene sentido junto a "Día extra trabajado" — el formulario ya lo
+  // oculta para cualquier otro tipo, esto es el respaldo del servidor.
+  const horasCompensarMinutos = parsed.data.horasCompensarMinutos ?? 0;
+  if (horasCompensarMinutos > 0 && tipo.codigo !== CODIGO_DIA_EXTRA_TRABAJADO) {
+    return {
+      error:
+        'Descontar horas acumuladas solo está disponible al cargar "Día extra trabajado".',
+    };
+  }
+  if (horasCompensarMinutos % 30 !== 0) {
+    return {
+      error: "Las horas a descontar se cargan en bloques de 30 minutos.",
+    };
   }
 
   const adjuntoUrl = String(formData.get("adjuntoUrl") ?? "").trim() || null;
@@ -115,6 +134,46 @@ export async function cargarNovedad(
     entidadId: movimiento.id,
     datosNuevos: parsed.data,
   });
+
+  if (horasCompensarMinutos > 0) {
+    const { data: tipoCompensacion } = await supabase
+      .from("tipos_movimiento")
+      .select("id")
+      .eq("codigo", CODIGO_HORAS_EXTRA_COMPENSADAS)
+      .maybeSingle();
+
+    if (tipoCompensacion) {
+      const { data: compensacion, error: errorCompensacion } = await supabase
+        .from("movimientos")
+        .insert({
+          organizacion_id: sesion.organizacionId,
+          operario_id: operarioId,
+          admin_id: sesion.id,
+          tipo_movimiento_id: tipoCompensacion.id,
+          fecha: parsed.data.fecha,
+          cantidad: horasCompensarMinutos,
+          observaciones: `Compensa el día extra del ${parsed.data.fecha}`,
+        })
+        .select("id")
+        .single();
+
+      if (!errorCompensacion && compensacion) {
+        await registrarAuditoria(supabase, {
+          organizacionId: sesion.organizacionId,
+          adminId: sesion.id,
+          accion: "crear",
+          entidad: "movimiento",
+          entidadId: compensacion.id,
+          datosNuevos: {
+            tipoMovimientoId: tipoCompensacion.id,
+            fecha: parsed.data.fecha,
+            cantidad: horasCompensarMinutos,
+            diaExtraCompensadoId: movimiento.id,
+          },
+        });
+      }
+    }
+  }
 
   await Promise.all([
     avisarSiSaldoFueraDeRango(operarioId, sesion.organizacionNombre),

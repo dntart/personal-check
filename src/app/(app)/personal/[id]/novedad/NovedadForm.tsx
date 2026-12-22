@@ -38,20 +38,28 @@ export function NovedadForm({
   const esFutura = fecha > hoyISO();
   const [confirmaFutura, setConfirmaFutura] = useState(false);
 
-  const [tipoId, setTipoId] = useState(tipos[0]?.id ?? "");
-  const tipoSeleccionado = tipos.find((t) => t.id === tipoId);
+  // "Horas extra compensadas" es interno (AGREGADO 2026-12-22): solo se
+  // crea en conjunto con "Día extra trabajado", nunca aparece suelto acá.
+  const tiposSeleccionables = tipos.filter(
+    (t) => t.codigo !== "horas_extra_compensadas",
+  );
+
+  const [tipoId, setTipoId] = useState(tiposSeleccionables[0]?.id ?? "");
+  const tipoSeleccionado = tiposSeleccionables.find((t) => t.id === tipoId);
   // Todo tipo en minutos, sin excepción, se carga en horas por desplegable
   // (2026-09-30, a pedido de Dante) — no hay ningún tipo del catálogo en
   // minutos que se cargue distinto, así que alcanza con mirar la unidad.
   const esMinutos = tipoSeleccionado?.unidad === "minutos";
+  const esDiaExtra = tipoSeleccionado?.codigo === "dia_extra_trabajado";
+  const [horasCompensar, setHorasCompensar] = useState(0);
 
   // Subcategorías (ej. "Falta justificada" con Día compensado / Certificado
   // médico / Certificado de estudio / Otras razones particulares, agregado
   // 2026-12-04) se agrupan en el desplegable con <optgroup> — el resto sigue
   // suelto, igual que siempre.
-  const sinGrupo = tipos.filter((t) => !t.grupo);
+  const sinGrupo = tiposSeleccionables.filter((t) => !t.grupo);
   const grupos = [
-    ...new Set(tipos.map((t) => t.grupo).filter(Boolean)),
+    ...new Set(tiposSeleccionables.map((t) => t.grupo).filter(Boolean)),
   ] as string[];
 
   return (
@@ -74,7 +82,7 @@ export function NovedadForm({
           ))}
           {grupos.map((grupo) => (
             <optgroup key={grupo} label={grupo}>
-              {tipos
+              {tiposSeleccionables
                 .filter((t) => t.grupo === grupo)
                 .map((t) => (
                   <option key={t.id} value={t.id}>
@@ -162,6 +170,36 @@ export function NovedadForm({
           </p>
         )}
       </div>
+
+      {esDiaExtra && (
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="horasCompensarMinutos"
+            className="text-sm font-medium"
+          >
+            ¿Descontar horas acumuladas por este día?
+          </label>
+          <select
+            id="horasCompensarMinutos"
+            name="horasCompensarMinutos"
+            value={horasCompensar}
+            onChange={(e) => setHorasCompensar(Number(e.target.value))}
+            className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
+          >
+            <option value={0}>No descontar</option>
+            {OPCIONES_BLOQUE_30.map((min) => (
+              <option key={min} value={min}>
+                {formatearMinutosComoHoras(min)}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs opacity-60">
+            Opcional — si esta persona ya tenía horas extra acumuladas y este
+            día las cubre, elegí cuántas descontarle. No hay un número fijo: lo
+            decidís vos en cada caso.
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="observaciones" className="text-sm font-medium">

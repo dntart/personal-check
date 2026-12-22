@@ -133,6 +133,18 @@ export const CODIGO_TARDANZA_INJUSTIFICADA = "tardanza_injustificada";
 export const CODIGO_HORA_EXTRA_TRABAJADA = "hora_extra_trabajada";
 
 /**
+ * "Cobrar" horas acumuladas como un día (AGREGADO 2026-12-22, a pedido de
+ * Dante): al cargar "Día extra trabajado" el administrador puede, a su
+ * criterio, descontar del acumulado de `CODIGO_HORA_EXTRA_TRABAJADA` la
+ * cantidad de horas que ese día representa. Tipo interno — nunca aparece
+ * suelto en el desplegable de "Cargar novedad" (ver NovedadForm), solo se
+ * crea en conjunto con un "Día extra trabajado". El contador de la ficha
+ * pasa a ser neto: horas trabajadas menos horas ya compensadas.
+ */
+export const CODIGO_HORAS_EXTRA_COMPENSADAS = "horas_extra_compensadas";
+export const CODIGO_DIA_EXTRA_TRABAJADO = "dia_extra_trabajado";
+
+/**
  * "90" -> "1 h 30 min". El acumulado de horas extra es histórico (nunca se
  * resetea, mismo criterio que el saldo en días) y en la práctica puede
  * juntar varias horas — mostrarlo en minutos crudos (ej. "600 min") es

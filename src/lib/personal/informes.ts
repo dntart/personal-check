@@ -253,6 +253,7 @@ const LABELS_POR_CODIGO: Record<string, string> = {
   compensado_tomado: "Día compensado tomado",
   dia_extra_trabajado: "Día extra trabajado",
   hora_extra_trabajada: "Hora extra trabajada",
+  horas_extra_compensadas: "Horas extra compensadas",
   licencia_extraordinaria: "Licencia Extraordinaria",
   falta_injustificada: "Falta injustificada",
   falta_justificada: "Otras razones particulares",

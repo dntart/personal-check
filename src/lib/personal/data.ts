@@ -6,6 +6,7 @@ import {
   UMBRAL_HORAS_EXTRA_ALTO,
   CODIGO_TARDANZA_INJUSTIFICADA,
   CODIGO_HORA_EXTRA_TRABAJADA,
+  CODIGO_HORAS_EXTRA_COMPENSADAS,
 } from "./reglas";
 import { agruparParaNomina, type AreaNomina } from "./nomina";
 
@@ -266,9 +267,10 @@ export async function obtenerSaldoOperario(
 }
 
 /**
- * Minutos acumulados de "Hora extra trabajada" de una persona (histórico,
- * igual que obtenerSaldoOperario pero para este tipo puntual) — la usa el
- * aviso por mail de horas extra altas (2026-09-24).
+ * Minutos acumulados de "Hora extra trabajada" de una persona, netos de lo
+ * ya compensado como día (AGREGADO 2026-12-22, `horas_extra_compensadas`
+ * resta acá sin tocar la carga histórica) — la usa el aviso por mail de
+ * horas extra altas (2026-09-24).
  */
 export async function obtenerMinutosExtraOperario(
   operarioId: string,
@@ -285,6 +287,8 @@ export async function obtenerMinutosExtraOperario(
     const tipo = m.tipos_movimiento as unknown as { codigo: string } | null;
     if (tipo?.codigo === CODIGO_HORA_EXTRA_TRABAJADA) {
       minutos += m.cantidad;
+    } else if (tipo?.codigo === CODIGO_HORAS_EXTRA_COMPENSADAS) {
+      minutos -= m.cantidad;
     }
   }
   return minutos;
@@ -428,6 +432,8 @@ export async function obtenerFichaPersonal(operarioId: string) {
         minutosTardanza += m.cantidad;
       } else if (tipo.codigo === CODIGO_HORA_EXTRA_TRABAJADA) {
         minutosExtra += m.cantidad;
+      } else if (tipo.codigo === CODIGO_HORAS_EXTRA_COMPENSADAS) {
+        minutosExtra -= m.cantidad;
       }
     } else {
       saldo += calcularEfecto(tipo.impacto, m.cantidad);
