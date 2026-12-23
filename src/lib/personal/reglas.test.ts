@@ -9,6 +9,7 @@ import {
   esAdministracion,
   esBloque30,
   OPCIONES_BLOQUE_30,
+  OPCIONES_BLOQUE_30_ACUMULADO,
 } from "./reglas";
 
 describe("calcularTurno", () => {
@@ -128,5 +129,13 @@ describe("esBloque30", () => {
 describe("OPCIONES_BLOQUE_30", () => {
   it("8 opciones, de 30 en 30, hasta 4 horas", () => {
     expect(OPCIONES_BLOQUE_30).toEqual([30, 60, 90, 120, 150, 180, 210, 240]);
+  });
+});
+
+describe("OPCIONES_BLOQUE_30_ACUMULADO", () => {
+  it("24 opciones, de 30 en 30, hasta 12 horas", () => {
+    expect(OPCIONES_BLOQUE_30_ACUMULADO).toHaveLength(24);
+    expect(OPCIONES_BLOQUE_30_ACUMULADO[0]).toBe(30);
+    expect(OPCIONES_BLOQUE_30_ACUMULADO.at(-1)).toBe(720);
   });
 });

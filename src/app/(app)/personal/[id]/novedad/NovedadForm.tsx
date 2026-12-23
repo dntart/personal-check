@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { cargarNovedad, type EstadoNovedad } from "./actions";
 import {
   OPCIONES_BLOQUE_30,
+  OPCIONES_BLOQUE_30_ACUMULADO,
   formatearMinutosComoHoras,
   formatearFechaLarga,
 } from "@/lib/personal/reglas";
@@ -195,7 +196,7 @@ export function NovedadForm({
                 className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
               >
                 <option value={0}>No descontar</option>
-                {OPCIONES_BLOQUE_30.filter(
+                {OPCIONES_BLOQUE_30_ACUMULADO.filter(
                   (min) => min <= minutosExtraAcumulados,
                 ).map((min) => (
                   <option key={min} value={min}>

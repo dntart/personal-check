@@ -197,3 +197,11 @@ export const OPCIONES_BLOQUE_30 = Array.from(
   { length: 8 },
   (_, i) => (i + 1) * 30,
 );
+
+// Para descontar horas extra acumuladas al cargar un día extra: el
+// acumulado puede superar las 4 horas que alcanzan para una novedad de un
+// solo día, así que ofrece bloques de 30 min hasta 12 horas.
+export const OPCIONES_BLOQUE_30_ACUMULADO = Array.from(
+  { length: 24 },
+  (_, i) => (i + 1) * 30,
+);
