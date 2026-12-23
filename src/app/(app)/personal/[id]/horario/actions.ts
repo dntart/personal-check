@@ -44,7 +44,7 @@ export async function guardarHorario(
 
   const { data: vigentesActuales } = await supabase
     .from("horarios_semanales")
-    .select("id, dia_semana, hora_inicio, hora_fin")
+    .select("id, dia_semana, hora_inicio, hora_fin, vigente_desde")
     .eq("operario_id", operarioId)
     .is("deleted_at", null)
     .lte("vigente_desde", fechaHoy)
@@ -67,20 +67,54 @@ export async function guardarHorario(
         actual.hora_fin === nuevaHoraFin);
     if (sinCambios) continue;
 
+    if (
+      dia.activo &&
+      nuevaHoraFin &&
+      nuevaHoraInicio &&
+      nuevaHoraFin <= nuevaHoraInicio
+    ) {
+      return {
+        error: `El horario del día ${dia.diaSemana} tiene la hora de fin antes (o igual) que la de inicio.`,
+      };
+    }
+
+    // Si la versión vigente ya fue creada hoy (ej.: ya se había editado este
+    // día antes), no hay historial previo a preservar: cerrarla con
+    // vigente_hasta = ayer violaría el check vigente_hasta >= vigente_desde.
+    // En ese caso se actualiza/borra esa misma fila en vez de versionar.
+    if (actual && actual.vigente_desde === fechaHoy) {
+      if (dia.activo && nuevaHoraInicio && nuevaHoraFin) {
+        const { error } = await supabase
+          .from("horarios_semanales")
+          .update({ hora_inicio: nuevaHoraInicio, hora_fin: nuevaHoraFin })
+          .eq("id", actual.id);
+        if (error) {
+          return { error: "No se pudo guardar el horario. Probá de nuevo." };
+        }
+      } else {
+        const { error } = await supabase
+          .from("horarios_semanales")
+          .update({ deleted_at: new Date().toISOString() })
+          .eq("id", actual.id);
+        if (error) {
+          return { error: "No se pudo guardar el horario. Probá de nuevo." };
+        }
+      }
+      continue;
+    }
+
     if (actual) {
-      await supabase
+      const { error } = await supabase
         .from("horarios_semanales")
         .update({ vigente_hasta: ayer() })
         .eq("id", actual.id);
+      if (error) {
+        return { error: "No se pudo guardar el horario. Probá de nuevo." };
+      }
     }
 
     if (dia.activo && nuevaHoraInicio && nuevaHoraFin) {
-      if (nuevaHoraFin <= nuevaHoraInicio) {
-        return {
-          error: `El horario del día ${dia.diaSemana} tiene la hora de fin antes (o igual) que la de inicio.`,
-        };
-      }
-      await supabase.from("horarios_semanales").insert({
+      const { error } = await supabase.from("horarios_semanales").insert({
         organizacion_id: sesion.organizacionId,
         operario_id: operarioId,
         dia_semana: dia.diaSemana,
@@ -88,6 +122,9 @@ export async function guardarHorario(
         hora_fin: nuevaHoraFin,
         vigente_desde: fechaHoy,
       });
+      if (error) {
+        return { error: "No se pudo guardar el horario. Probá de nuevo." };
+      }
     }
   }
 

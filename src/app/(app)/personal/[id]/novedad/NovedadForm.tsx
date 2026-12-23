@@ -24,9 +24,11 @@ type Tipo = {
 export function NovedadForm({
   operarioId,
   tipos,
+  minutosExtraAcumulados,
 }: {
   operarioId: string;
   tipos: Tipo[];
+  minutosExtraAcumulados: number;
 }) {
   const accionConId = cargarNovedad.bind(null, operarioId);
   const [estado, formAction, enviando] = useActionState<
@@ -179,20 +181,40 @@ export function NovedadForm({
           >
             ¿Descontar horas acumuladas por este día?
           </label>
-          <select
-            id="horasCompensarMinutos"
-            name="horasCompensarMinutos"
-            value={horasCompensar}
-            onChange={(e) => setHorasCompensar(Number(e.target.value))}
-            className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
-          >
-            <option value={0}>No descontar</option>
-            {OPCIONES_BLOQUE_30.map((min) => (
-              <option key={min} value={min}>
-                {formatearMinutosComoHoras(min)}
-              </option>
-            ))}
-          </select>
+          <p className="text-sm opacity-80">
+            Tiene acumuladas:{" "}
+            {formatearMinutosComoHoras(minutosExtraAcumulados)}
+          </p>
+          {minutosExtraAcumulados > 0 ? (
+            <>
+              <select
+                id="horasCompensarMinutos"
+                name="horasCompensarMinutos"
+                value={horasCompensar}
+                onChange={(e) => setHorasCompensar(Number(e.target.value))}
+                className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
+              >
+                <option value={0}>No descontar</option>
+                {OPCIONES_BLOQUE_30.filter(
+                  (min) => min <= minutosExtraAcumulados,
+                ).map((min) => (
+                  <option key={min} value={min}>
+                    {formatearMinutosComoHoras(min)}
+                  </option>
+                ))}
+              </select>
+              {horasCompensar > 0 && (
+                <p className="text-sm font-medium">
+                  Quedarían acumuladas:{" "}
+                  {formatearMinutosComoHoras(
+                    minutosExtraAcumulados - horasCompensar,
+                  )}
+                </p>
+              )}
+            </>
+          ) : (
+            <input type="hidden" name="horasCompensarMinutos" value={0} />
+          )}
           <p className="text-xs opacity-60">
             Opcional — si esta persona ya tenía horas extra acumuladas y este
             día las cubre, elegí cuántas descontarle. No hay un número fijo: lo

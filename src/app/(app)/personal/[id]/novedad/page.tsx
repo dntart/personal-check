@@ -2,7 +2,10 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { obtenerSesion } from "@/lib/supabase/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { obtenerTiposMovimiento } from "@/lib/personal/data";
+import {
+  obtenerTiposMovimiento,
+  obtenerMinutosExtraOperario,
+} from "@/lib/personal/data";
 import { NovedadForm } from "./NovedadForm";
 
 export default async function CargarNovedadPage({
@@ -16,10 +19,17 @@ export default async function CargarNovedadPage({
   if (sesion.tipo !== "admin") redirect("/");
 
   const supabase = await createClient();
-  const [{ data: operario }, tipos] = await Promise.all([
-    supabase.from("operarios").select("id, nombre").eq("id", id).maybeSingle(),
-    obtenerTiposMovimiento(),
-  ]);
+  const [{ data: operario }, tipos, minutosExtraAcumulados] = await Promise.all(
+    [
+      supabase
+        .from("operarios")
+        .select("id, nombre")
+        .eq("id", id)
+        .maybeSingle(),
+      obtenerTiposMovimiento(),
+      obtenerMinutosExtraOperario(id),
+    ],
+  );
 
   if (!operario) notFound();
 
@@ -31,7 +41,11 @@ export default async function CargarNovedadPage({
       <h1 className="mb-6 text-lg font-semibold">
         Cargar novedad — {operario.nombre}
       </h1>
-      <NovedadForm operarioId={id} tipos={tipos} />
+      <NovedadForm
+        operarioId={id}
+        tipos={tipos}
+        minutosExtraAcumulados={minutosExtraAcumulados}
+      />
     </div>
   );
 }
