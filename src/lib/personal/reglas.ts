@@ -133,16 +133,31 @@ export const CODIGO_TARDANZA_INJUSTIFICADA = "tardanza_injustificada";
 export const CODIGO_HORA_EXTRA_TRABAJADA = "hora_extra_trabajada";
 
 /**
- * "Cobrar" horas acumuladas como un día (AGREGADO 2026-12-22, a pedido de
- * Dante): al cargar "Día extra trabajado" el administrador puede, a su
- * criterio, descontar del acumulado de `CODIGO_HORA_EXTRA_TRABAJADA` la
- * cantidad de horas que ese día representa. Tipo interno — nunca aparece
- * suelto en el desplegable de "Cargar novedad" (ver NovedadForm), solo se
- * crea en conjunto con un "Día extra trabajado". El contador de la ficha
- * pasa a ser neto: horas trabajadas menos horas ya compensadas.
+ * "Cobrar" horas acumuladas (AGREGADO 2026-12-22, a pedido de Dante; extendido
+ * a salidas anticipadas 2026-12-23): al cargar "Día extra trabajado" o una
+ * salida anticipada, el administrador puede, a su criterio, descontar del
+ * acumulado de `CODIGO_HORA_EXTRA_TRABAJADA` la cantidad de horas que esa
+ * novedad representa. Tipo interno — nunca aparece suelto en el desplegable
+ * de "Cargar novedad" (ver NovedadForm), solo se crea junto a otra novedad.
+ * El contador de la ficha pasa a ser neto: horas trabajadas menos horas ya
+ * compensadas.
  */
 export const CODIGO_HORAS_EXTRA_COMPENSADAS = "horas_extra_compensadas";
 export const CODIGO_DIA_EXTRA_TRABAJADO = "dia_extra_trabajado";
+
+/**
+ * Además de "Día extra trabajado", las salidas anticipadas (AGREGADO
+ * 2026-12-23, a pedido de Dante) también pueden cubrirse con horas extra
+ * acumuladas — ej.: se va media hora antes, pero ya tiene horas a favor, así
+ * que esa salida no le resta nada.
+ */
+export function puedeCompensarHoras(codigo: string | undefined): boolean {
+  return (
+    codigo !== undefined &&
+    (codigo === CODIGO_DIA_EXTRA_TRABAJADO ||
+      codigo.startsWith("salida_anticipada"))
+  );
+}
 
 /**
  * "90" -> "1 h 30 min". El acumulado de horas extra es histórico (nunca se

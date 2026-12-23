@@ -10,6 +10,7 @@ import {
   esBloque30,
   OPCIONES_BLOQUE_30,
   OPCIONES_BLOQUE_30_ACUMULADO,
+  puedeCompensarHoras,
 } from "./reglas";
 
 describe("calcularTurno", () => {
@@ -129,6 +130,20 @@ describe("esBloque30", () => {
 describe("OPCIONES_BLOQUE_30", () => {
   it("8 opciones, de 30 en 30, hasta 4 horas", () => {
     expect(OPCIONES_BLOQUE_30).toEqual([30, 60, 90, 120, 150, 180, 210, 240]);
+  });
+});
+
+describe("puedeCompensarHoras", () => {
+  it("día extra trabajado y salidas anticipadas pueden compensar", () => {
+    expect(puedeCompensarHoras("dia_extra_trabajado")).toBe(true);
+    expect(puedeCompensarHoras("salida_anticipada_justificada")).toBe(true);
+    expect(puedeCompensarHoras("salida_anticipada_injustificada")).toBe(true);
+  });
+
+  it("otros tipos no pueden compensar", () => {
+    expect(puedeCompensarHoras("tardanza_injustificada")).toBe(false);
+    expect(puedeCompensarHoras("hora_extra_trabajada")).toBe(false);
+    expect(puedeCompensarHoras(undefined)).toBe(false);
   });
 });
 

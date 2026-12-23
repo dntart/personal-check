@@ -7,6 +7,7 @@ import {
   OPCIONES_BLOQUE_30_ACUMULADO,
   formatearMinutosComoHoras,
   formatearFechaLarga,
+  puedeCompensarHoras,
 } from "@/lib/personal/reglas";
 
 function hoyISO(): string {
@@ -41,8 +42,9 @@ export function NovedadForm({
   const esFutura = fecha > hoyISO();
   const [confirmaFutura, setConfirmaFutura] = useState(false);
 
-  // "Horas extra compensadas" es interno (AGREGADO 2026-12-22): solo se
-  // crea en conjunto con "Día extra trabajado", nunca aparece suelto acá.
+  // "Horas extra compensadas" es interno (AGREGADO 2026-12-22, extendido a
+  // salidas anticipadas 2026-12-23): solo se crea junto a otra novedad,
+  // nunca aparece suelto acá.
   const tiposSeleccionables = tipos.filter(
     (t) => t.codigo !== "horas_extra_compensadas",
   );
@@ -53,7 +55,7 @@ export function NovedadForm({
   // (2026-09-30, a pedido de Dante) — no hay ningún tipo del catálogo en
   // minutos que se cargue distinto, así que alcanza con mirar la unidad.
   const esMinutos = tipoSeleccionado?.unidad === "minutos";
-  const esDiaExtra = tipoSeleccionado?.codigo === "dia_extra_trabajado";
+  const puedeCompensar = puedeCompensarHoras(tipoSeleccionado?.codigo);
   const [horasCompensar, setHorasCompensar] = useState(0);
 
   // Subcategorías (ej. "Falta justificada" con Día compensado / Certificado
@@ -174,13 +176,13 @@ export function NovedadForm({
         )}
       </div>
 
-      {esDiaExtra && (
+      {puedeCompensar && (
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="horasCompensarMinutos"
             className="text-sm font-medium"
           >
-            ¿Descontar horas acumuladas por este día?
+            ¿Descontar horas acumuladas por esta novedad?
           </label>
           <p className="text-sm font-semibold text-acento">
             Tiene acumuladas:{" "}
@@ -217,9 +219,9 @@ export function NovedadForm({
             <input type="hidden" name="horasCompensarMinutos" value={0} />
           )}
           <p className="text-xs opacity-60">
-            Opcional — si esta persona ya tenía horas extra acumuladas y este
-            día las cubre, elegí cuántas descontarle. No hay un número fijo: lo
-            decidís vos en cada caso.
+            Opcional — si esta persona ya tenía horas extra acumuladas y esta
+            novedad se cubre con esas horas, elegí cuántas descontarle. No hay
+            un número fijo: lo decidís vos en cada caso.
           </p>
         </div>
       )}

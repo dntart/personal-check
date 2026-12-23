@@ -14,7 +14,7 @@ import {
   UMBRAL_HORAS_EXTRA_ALTO,
   esBloque30,
   formatearMinutosComoHoras,
-  CODIGO_DIA_EXTRA_TRABAJADO,
+  puedeCompensarHoras,
   CODIGO_HORAS_EXTRA_COMPENSADAS,
 } from "@/lib/personal/reglas";
 import { enviarEmail } from "@/lib/resend";
@@ -77,14 +77,14 @@ export async function cargarNovedad(
     return { error: `"${tipo.nombre}" se carga en bloques de 30 minutos.` };
   }
 
-  // Compensar horas extra acumuladas con este día (AGREGADO 2026-12-22):
-  // solo tiene sentido junto a "Día extra trabajado" — el formulario ya lo
-  // oculta para cualquier otro tipo, esto es el respaldo del servidor.
+  // Compensar horas extra acumuladas con este día (AGREGADO 2026-12-22,
+  // extendido a salidas anticipadas 2026-12-23): el formulario ya lo oculta
+  // para cualquier otro tipo, esto es el respaldo del servidor.
   const horasCompensarMinutos = parsed.data.horasCompensarMinutos ?? 0;
-  if (horasCompensarMinutos > 0 && tipo.codigo !== CODIGO_DIA_EXTRA_TRABAJADO) {
+  if (horasCompensarMinutos > 0 && !puedeCompensarHoras(tipo.codigo)) {
     return {
       error:
-        'Descontar horas acumuladas solo está disponible al cargar "Día extra trabajado".',
+        'Descontar horas acumuladas solo está disponible al cargar "Día extra trabajado" o una salida anticipada.',
     };
   }
   if (horasCompensarMinutos % 30 !== 0) {
@@ -152,7 +152,7 @@ export async function cargarNovedad(
           tipo_movimiento_id: tipoCompensacion.id,
           fecha: parsed.data.fecha,
           cantidad: horasCompensarMinutos,
-          observaciones: `Compensa el día extra del ${parsed.data.fecha}`,
+          observaciones: `Compensa "${tipo.nombre}" del ${parsed.data.fecha}`,
         })
         .select("id")
         .single();
@@ -168,7 +168,7 @@ export async function cargarNovedad(
             tipoMovimientoId: tipoCompensacion.id,
             fecha: parsed.data.fecha,
             cantidad: horasCompensarMinutos,
-            diaExtraCompensadoId: movimiento.id,
+            novedadCompensadaId: movimiento.id,
           },
         });
       }
