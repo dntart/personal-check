@@ -181,7 +181,7 @@ export function NovedadForm({
           >
             ¿Descontar horas acumuladas por este día?
           </label>
-          <p className="text-sm opacity-80">
+          <p className="text-sm font-semibold text-acento">
             Tiene acumuladas:{" "}
             {formatearMinutosComoHoras(minutosExtraAcumulados)}
           </p>
