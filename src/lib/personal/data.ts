@@ -294,6 +294,25 @@ export async function obtenerMinutosExtraOperario(
   return minutos;
 }
 
+/**
+ * Nota/reglamento corto de la organización (AGREGADO 2026-12-23): un bloque
+ * de texto que ve cualquiera que entra (Admin y Supervisor), editable solo
+ * por el Admin de organización. Una fila por organización — null si todavía
+ * no cargaron nada.
+ */
+export async function obtenerNotaOrganizacion(): Promise<{
+  texto: string;
+  updatedAt: string;
+} | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("notas_organizacion")
+    .select("texto, updated_at")
+    .maybeSingle();
+  if (!data || !data.texto.trim()) return null;
+  return { texto: data.texto, updatedAt: data.updated_at };
+}
+
 /** Emails de los Admin de organización (no Supervisores) para alertas. */
 export async function obtenerEmailsAdmins(): Promise<string[]> {
   const supabase = await createClient();

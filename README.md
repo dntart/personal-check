@@ -94,10 +94,16 @@ proyecto compartido del portfolio):
     extra trabajado" el admin puede, a su criterio, descontar horas ya
     acumuladas de "Hora extra trabajada" — nunca aparece suelto en el
     desplegable, solo se crea junto con el día. El contador de horas extra
-    de la ficha pasa a ser neto (trabajadas menos compensadas)
+    de la ficha pasa a ser neto (trabajadas menos compensadas). Se extendió
+    el 2026-12-23 para que también aplique a "Salida anticipada"
+22. `20261223_personalcheck_nota_organizacion.sql` — agrega la tabla
+    `notas_organizacion` (una fila por organización): un bloque de texto
+    corto visible para todos los que entran a esa organización, editable
+    solo por el Admin de organización, se muestra como cartel debajo del
+    menú superior
 
 Además, en **Project Settings > Data API**, el schema `personalcheck` y sus
-10 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"
+11 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"
 — a diferencia de `public`, un schema nuevo no se expone solo.
 
 Los seeds con datos reales de clientes (nombres de personas) viven en

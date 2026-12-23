@@ -334,6 +334,42 @@ export type Database = {
           },
         ];
       };
+      notas_organizacion: {
+        Row: {
+          actualizada_por: string | null;
+          organizacion_id: string;
+          texto: string;
+          updated_at: string;
+        };
+        Insert: {
+          actualizada_por?: string | null;
+          organizacion_id: string;
+          texto?: string;
+          updated_at?: string;
+        };
+        Update: {
+          actualizada_por?: string | null;
+          organizacion_id?: string;
+          texto?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notas_organizacion_actualizada_por_fkey";
+            columns: ["actualizada_por"];
+            isOneToOne: false;
+            referencedRelation: "admins";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notas_organizacion_organizacion_id_fkey";
+            columns: ["organizacion_id"];
+            isOneToOne: true;
+            referencedRelation: "organizaciones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       operarios: {
         Row: {
           activo: boolean;
