@@ -13,8 +13,10 @@ import { agruparParaNomina, type AreaNomina } from "./nomina";
 /**
  * Alertas (spec sección 5, campanita del dashboard): saldo negativo, saldo
  * ≥ umbral configurable (default 15 días, evita que un crédito gigante pase
- * desapercibido), o acumulado de horas extra ≥ 4hs (AGREGADO 2026-09-24 —
- * podría cambiarse por un día completo a favor). Cuenta personas, no
+ * desapercibido), o acumulado NETO de horas extra ≥ 4hs (AGREGADO
+ * 2026-09-24 — podría cambiarse por un día completo a favor; neto desde
+ * 2026-12-22, resta `horas_extra_compensadas` — si no, alguien que ya
+ * compensó sus horas seguía disparando la alerta). Cuenta personas, no
  * eventos — alguien con los dos problemas a la vez suma una sola alerta.
  * Query liviana — la usa el nav en cada página, no solo el dashboard.
  */
@@ -39,6 +41,11 @@ export async function obtenerAlertas(): Promise<number> {
         minutosExtraPorOperario.set(
           m.operario_id,
           (minutosExtraPorOperario.get(m.operario_id) ?? 0) + m.cantidad,
+        );
+      } else if (tipo.codigo === CODIGO_HORAS_EXTRA_COMPENSADAS) {
+        minutosExtraPorOperario.set(
+          m.operario_id,
+          (minutosExtraPorOperario.get(m.operario_id) ?? 0) - m.cantidad,
         );
       }
       continue;
@@ -142,6 +149,11 @@ export async function obtenerNomina(): Promise<AreaNomina[]> {
         minutosExtraPorOperario.set(
           m.operario_id,
           (minutosExtraPorOperario.get(m.operario_id) ?? 0) + m.cantidad,
+        );
+      } else if (tipo.codigo === CODIGO_HORAS_EXTRA_COMPENSADAS) {
+        minutosExtraPorOperario.set(
+          m.operario_id,
+          (minutosExtraPorOperario.get(m.operario_id) ?? 0) - m.cantidad,
         );
       }
       continue;
