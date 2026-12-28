@@ -105,6 +105,11 @@ proyecto compartido del portfolio):
     `operarios.telefono` y `movimientos.notificada_en`/`notificada_por`,
     para el botón "Compartir" de cada novedad que abre WhatsApp con el
     mensaje ya armado y la marca como notificada
+24. `20261228_personalcheck_notificar_novedad_cualquier_supervisor.sql` —
+    agrega la función `marcar_novedad_notificada` (security definer): a
+    diferencia de Corregir/Eliminar, cualquier admin o supervisor con
+    acceso a esa área puede compartir/notificar una novedad aunque no la
+    haya cargado él
 
 Además, en **Project Settings > Data API**, el schema `personalcheck` y sus
 11 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"

@@ -527,6 +527,10 @@ export type Database = {
     };
     Functions: {
       es_super_admin: { Args: never; Returns: boolean };
+      marcar_novedad_notificada: {
+        Args: { p_movimiento_id: string };
+        Returns: string;
+      };
       org_actual: { Args: never; Returns: string };
       puede_ver_area: { Args: { p_area_id: string }; Returns: boolean };
       rol_actual: { Args: never; Returns: string };

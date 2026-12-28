@@ -187,29 +187,36 @@ export default async function FichaPersonalPage({
                       Ver adjunto
                     </a>
                   )}
+                  {sesion.tipo === "admin" && (
+                    // Compartir/notificar es independiente de Corregir/Eliminar
+                    // (AGREGADO 2026-12-28, a pedido de Dante: "cualquiera
+                    // debería poder compartir una novedad independientemente
+                    // de que no la haya cargado") — cualquier admin o
+                    // supervisor con acceso a esta área puede compartirla.
+                    <CompartirNovedadBoton
+                      operarioId={id}
+                      movimientoId={m.id}
+                      telefono={operario.telefono}
+                      mensaje={mensajeNovedadWhatsapp({
+                        nombreOperario: operario.nombre,
+                        tipoNombre: tipo?.nombre ?? "Novedad",
+                        fecha: formatearFecha(m.fecha),
+                        detalle: tipo
+                          ? formatearCantidad(
+                              m.cantidad,
+                              tipo.unidad,
+                              tipo.impacto,
+                            )
+                          : `${m.cantidad} días`,
+                        observaciones: m.observaciones,
+                        cargadoPor: admin?.nombre,
+                      })}
+                      notificadaEnInicial={m.notificada_en}
+                    />
+                  )}
                   {sesion.tipo === "admin" &&
                     (sesion.rol === "admin" || m.admin_id === sesion.id) && (
                       <>
-                        <CompartirNovedadBoton
-                          operarioId={id}
-                          movimientoId={m.id}
-                          telefono={operario.telefono}
-                          mensaje={mensajeNovedadWhatsapp({
-                            nombreOperario: operario.nombre,
-                            tipoNombre: tipo?.nombre ?? "Novedad",
-                            fecha: formatearFecha(m.fecha),
-                            detalle: tipo
-                              ? formatearCantidad(
-                                  m.cantidad,
-                                  tipo.unidad,
-                                  tipo.impacto,
-                                )
-                              : `${m.cantidad} días`,
-                            observaciones: m.observaciones,
-                            cargadoPor: admin?.nombre,
-                          })}
-                          notificadaEnInicial={m.notificada_en}
-                        />
                         <Link
                           href={`/personal/${id}/novedad/${m.id}/editar`}
                           className="mt-1 mr-3 inline-block text-xs text-acento underline transition-opacity hover:opacity-70"

@@ -189,8 +189,14 @@ export type EstadoMarcarNotificada =
 /**
  * Marca una novedad como "ya avisada" (a pedido de Dante, 2026-12-28: botón
  * "Compartir" en la ficha que abre WhatsApp con el mensaje de la novedad).
- * Mismo permiso que Corregir/Eliminar — lo valida también la RLS de
- * `movimientos` (rol admin, o quien cargó la novedad).
+ * A diferencia de Corregir/Eliminar, cualquier supervisor con acceso a esa
+ * área puede notificarla aunque no la haya cargado él (2026-12-28, a pedido
+ * explícito de Dante) — no cambia ningún dato real de la novedad, solo
+ * avisa. Por eso llama a la función `marcar_novedad_notificada` (security
+ * definer) en vez de un UPDATE directo: esa función valida el acceso al
+ * área por su cuenta, sin aflojar la policy general de UPDATE de
+ * `movimientos` (que sí debe seguir restringida a Admin/quien cargó, para
+ * no dejar editar cantidad/fecha/tipo de novedades ajenas).
  */
 export async function marcarNovedadNotificada(
   movimientoId: string,
@@ -201,16 +207,13 @@ export async function marcarNovedadNotificada(
   }
 
   const supabase = await createClient();
-  const notificadaEn = new Date().toISOString();
 
-  const { data, error } = await supabase
-    .from("movimientos")
-    .update({ notificada_en: notificadaEn, notificada_por: sesion.id })
-    .eq("id", movimientoId)
-    .select("id")
-    .single();
+  const { data: notificadaEn, error } = await supabase.rpc(
+    "marcar_novedad_notificada",
+    { p_movimiento_id: movimientoId },
+  );
 
-  if (error || !data) {
+  if (error || !notificadaEn) {
     return { error: "No se pudo marcar como notificada." };
   }
 
