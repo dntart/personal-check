@@ -72,7 +72,10 @@ export function EditarForm({
           className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-acento"
         />
         <p className="text-xs opacity-60">
-          Opcional — sirve para compartir novedades por WhatsApp.
+          Opcional — sirve para compartir novedades por WhatsApp. Cargá código
+          de área + número, sin el 0 ni el 15 (ej.: si el número es 0341
+          15-555-1234, cargá 3415551234). También podés pegar el número completo
+          con +549 adelante.
         </p>
       </div>
 
