@@ -11,8 +11,14 @@ import { construirLinkWhatsapp } from "@/lib/personal/whatsapp";
  * el mensaje"). Antes de abrir WhatsApp muestra el texto exacto que se va a
  * mandar; al confirmar, abre WhatsApp y marca la novedad como notificada,
  * con una confirmación visible ("✓ Compartido...") para que quede claro que
- * se hizo. El link se abre ANTES del fetch del server action (no después de
- * un await) para que el navegador no lo bloquee como pop-up.
+ * se hizo.
+ *
+ * "Abrir WhatsApp" es un <a href> real, NO un window.open() desde JS — en
+ * mobile (el caso de uso real de esto) varios navegadores bloquean
+ * window.open silenciosamente, mientras que un click directo del usuario
+ * sobre un link nunca se bloquea. Bug real reportado por Dante: con
+ * window.open, la novedad quedaba marcada como notificada pero WhatsApp
+ * nunca se abría.
  */
 export function CompartirNovedadBoton({
   operarioId,
@@ -42,12 +48,9 @@ export function CompartirNovedadBoton({
     );
   }
 
-  function abrirWhatsapp() {
-    window.open(
-      construirLinkWhatsapp(telefono!, mensaje),
-      "_blank",
-      "noopener,noreferrer",
-    );
+  const linkWhatsapp = construirLinkWhatsapp(telefono, mensaje);
+
+  function marcarComoCompartida() {
     setPrevisualizando(false);
     startTransition(async () => {
       const resultado = await marcarNovedadNotificada(movimientoId);
@@ -86,13 +89,15 @@ export function CompartirNovedadBoton({
             {mensaje}
           </p>
           <div className="mt-2 flex gap-2">
-            <button
-              type="button"
-              onClick={abrirWhatsapp}
+            <a
+              href={linkWhatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={marcarComoCompartida}
               className="rounded-sm bg-acento px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
             >
               Abrir WhatsApp
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => setPrevisualizando(false)}
