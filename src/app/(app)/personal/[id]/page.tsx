@@ -9,6 +9,8 @@ import {
   formatearMinutosComoHoras,
 } from "@/lib/personal/reglas";
 import { formatearCantidad } from "@/lib/personal/generar-informe";
+import { mensajeNovedadWhatsapp } from "@/lib/personal/whatsapp";
+import { CompartirNovedadBoton } from "@/components/CompartirNovedadBoton";
 
 export default async function FichaPersonalPage({
   params,
@@ -188,6 +190,25 @@ export default async function FichaPersonalPage({
                   {sesion.tipo === "admin" &&
                     (sesion.rol === "admin" || m.admin_id === sesion.id) && (
                       <>
+                        <CompartirNovedadBoton
+                          operarioId={id}
+                          movimientoId={m.id}
+                          telefono={operario.telefono}
+                          mensaje={mensajeNovedadWhatsapp({
+                            nombreOperario: operario.nombre,
+                            tipoNombre: tipo?.nombre ?? "Novedad",
+                            fecha: formatearFecha(m.fecha),
+                            detalle: tipo
+                              ? formatearCantidad(
+                                  m.cantidad,
+                                  tipo.unidad,
+                                  tipo.impacto,
+                                )
+                              : `${m.cantidad} días`,
+                            observaciones: m.observaciones,
+                          })}
+                          notificadaEnInicial={m.notificada_en}
+                        />
                         <Link
                           href={`/personal/${id}/novedad/${m.id}/editar`}
                           className="mt-1 mr-3 inline-block text-xs text-acento underline transition-opacity hover:opacity-70"

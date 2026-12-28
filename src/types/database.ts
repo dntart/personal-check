@@ -258,6 +258,8 @@ export type Database = {
           fecha: string;
           id: string;
           motivo_edicion: string | null;
+          notificada_en: string | null;
+          notificada_por: string | null;
           observaciones: string | null;
           operario_id: string;
           organizacion_id: string;
@@ -274,6 +276,8 @@ export type Database = {
           fecha: string;
           id?: string;
           motivo_edicion?: string | null;
+          notificada_en?: string | null;
+          notificada_por?: string | null;
           observaciones?: string | null;
           operario_id: string;
           organizacion_id: string;
@@ -290,6 +294,8 @@ export type Database = {
           fecha?: string;
           id?: string;
           motivo_edicion?: string | null;
+          notificada_en?: string | null;
+          notificada_por?: string | null;
           observaciones?: string | null;
           operario_id?: string;
           organizacion_id?: string;
@@ -307,6 +313,13 @@ export type Database = {
           {
             foreignKeyName: "movimientos_editado_por_fkey";
             columns: ["editado_por"];
+            isOneToOne: false;
+            referencedRelation: "admins";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "movimientos_notificada_por_fkey";
+            columns: ["notificada_por"];
             isOneToOne: false;
             referencedRelation: "admins";
             referencedColumns: ["id"];
@@ -379,6 +392,7 @@ export type Database = {
           id: string;
           nombre: string;
           organizacion_id: string;
+          telefono: string | null;
           updated_at: string;
         };
         Insert: {
@@ -389,6 +403,7 @@ export type Database = {
           id?: string;
           nombre: string;
           organizacion_id: string;
+          telefono?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -399,6 +414,7 @@ export type Database = {
           id?: string;
           nombre?: string;
           organizacion_id?: string;
+          telefono?: string | null;
           updated_at?: string;
         };
         Relationships: [

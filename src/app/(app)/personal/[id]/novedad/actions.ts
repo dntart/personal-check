@@ -183,6 +183,49 @@ export async function cargarNovedad(
   redirect(`/personal/${operarioId}`);
 }
 
+export type EstadoMarcarNotificada =
+  { error: string } | { notificadaEn: string };
+
+/**
+ * Marca una novedad como "ya avisada" (a pedido de Dante, 2026-12-28: botón
+ * "Compartir" en la ficha que abre WhatsApp con el mensaje de la novedad).
+ * Mismo permiso que Corregir/Eliminar — lo valida también la RLS de
+ * `movimientos` (rol admin, o quien cargó la novedad).
+ */
+export async function marcarNovedadNotificada(
+  movimientoId: string,
+): Promise<EstadoMarcarNotificada> {
+  const sesion = await obtenerSesion();
+  if (!sesion || sesion.tipo !== "admin") {
+    return { error: "No tenés permiso para hacer esto." };
+  }
+
+  const supabase = await createClient();
+  const notificadaEn = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from("movimientos")
+    .update({ notificada_en: notificadaEn, notificada_por: sesion.id })
+    .eq("id", movimientoId)
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    return { error: "No se pudo marcar como notificada." };
+  }
+
+  await registrarAuditoria(supabase, {
+    organizacionId: sesion.organizacionId,
+    adminId: sesion.id,
+    accion: "editar",
+    entidad: "movimiento",
+    entidadId: movimientoId,
+    datosNuevos: { notificada_en: notificadaEn },
+  });
+
+  return { notificadaEn };
+}
+
 /**
  * Alertas (spec sección 5 y roadmap Fase 2): si esta novedad dejó a la
  * persona con saldo negativo o ≥ umbral, avisa por email a los Admin de la

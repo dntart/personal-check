@@ -25,6 +25,7 @@ export async function crearOperario(
     nombre: formData.get("nombre"),
     areaId: formData.get("areaId") || undefined,
     areaNueva: formData.get("areaNueva") || undefined,
+    telefono: formData.get("telefono") || undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
@@ -73,6 +74,7 @@ export async function crearOperario(
       organizacion_id: sesion.organizacionId,
       area_id: areaId,
       nombre: parsed.data.nombre,
+      telefono: parsed.data.telefono ?? null,
     })
     .select("id")
     .single();
@@ -87,7 +89,11 @@ export async function crearOperario(
     accion: "crear",
     entidad: "operario",
     entidadId: operario.id,
-    datosNuevos: { nombre: parsed.data.nombre, area_id: areaId },
+    datosNuevos: {
+      nombre: parsed.data.nombre,
+      area_id: areaId,
+      telefono: parsed.data.telefono ?? null,
+    },
   });
 
   redirect(`/personal/${operario.id}`);

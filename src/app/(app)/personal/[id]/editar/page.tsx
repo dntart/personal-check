@@ -19,7 +19,7 @@ export default async function EditarPersonaPage({
   const [{ data: operario }, areas] = await Promise.all([
     supabase
       .from("operarios")
-      .select("id, nombre, area_id")
+      .select("id, nombre, area_id, telefono")
       .eq("id", id)
       .is("deleted_at", null)
       .maybeSingle(),
@@ -40,6 +40,7 @@ export default async function EditarPersonaPage({
         operarioId={id}
         nombreActual={operario.nombre}
         areaIdActual={operario.area_id}
+        telefonoActual={operario.telefono}
         areas={areas}
       />
     </div>

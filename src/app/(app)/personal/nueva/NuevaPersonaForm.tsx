@@ -74,6 +74,22 @@ export function NuevaPersonaForm({
         )}
       </div>
 
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="telefono" className="text-sm font-medium">
+          Teléfono (WhatsApp)
+        </label>
+        <input
+          id="telefono"
+          name="telefono"
+          type="tel"
+          placeholder="Ej.: 3415551234"
+          className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-acento"
+        />
+        <p className="text-xs opacity-60">
+          Opcional — sirve para compartir novedades por WhatsApp.
+        </p>
+      </div>
+
       {estado?.error && (
         <p
           role="alert"

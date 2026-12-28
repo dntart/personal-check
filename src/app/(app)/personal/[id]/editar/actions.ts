@@ -9,6 +9,7 @@ import { z } from "zod";
 const editarPersonalSchema = z.object({
   nombre: z.string().trim().min(1, "Ingresá un nombre"),
   areaId: z.string().uuid("Elegí un área"),
+  telefono: z.string().trim().optional(),
 });
 
 export type EstadoEditarPersonal = { error: string } | null;
@@ -31,6 +32,7 @@ export async function editarOperario(
   const parsed = editarPersonalSchema.safeParse({
     nombre: formData.get("nombre"),
     areaId: formData.get("areaId"),
+    telefono: formData.get("telefono") || undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
@@ -40,14 +42,18 @@ export async function editarOperario(
 
   const { data: anterior } = await supabase
     .from("operarios")
-    .select("nombre, area_id")
+    .select("nombre, area_id, telefono")
     .eq("id", operarioId)
     .maybeSingle();
   if (!anterior) return { error: "No se encontró a esa persona." };
 
   const { error } = await supabase
     .from("operarios")
-    .update({ nombre: parsed.data.nombre, area_id: parsed.data.areaId })
+    .update({
+      nombre: parsed.data.nombre,
+      area_id: parsed.data.areaId,
+      telefono: parsed.data.telefono ?? null,
+    })
     .eq("id", operarioId);
 
   if (error) {

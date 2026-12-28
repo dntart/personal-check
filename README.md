@@ -101,6 +101,10 @@ proyecto compartido del portfolio):
     corto visible para todos los que entran a esa organización, editable
     solo por el Admin de organización, se muestra como cartel debajo del
     menú superior
+23. `20261228_personalcheck_telefono_y_notificacion.sql` — agrega
+    `operarios.telefono` y `movimientos.notificada_en`/`notificada_por`,
+    para el botón "Compartir" de cada novedad que abre WhatsApp con el
+    mensaje ya armado y la marca como notificada
 
 Además, en **Project Settings > Data API**, el schema `personalcheck` y sus
 11 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"

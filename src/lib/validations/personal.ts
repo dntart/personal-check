@@ -5,6 +5,7 @@ export const altaPersonalSchema = z
     nombre: z.string().trim().min(1, "Ingresá un nombre"),
     areaId: z.string().uuid().optional(),
     areaNueva: z.string().trim().optional(),
+    telefono: z.string().trim().optional(),
   })
   .refine((d) => d.areaId || (d.areaNueva && d.areaNueva.length > 0), {
     message: "Elegí un área existente o escribí una nueva",
