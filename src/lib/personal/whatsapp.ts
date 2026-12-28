@@ -26,14 +26,18 @@ export function mensajeNovedadWhatsapp({
   fecha,
   detalle,
   observaciones,
+  cargadoPor,
 }: {
   nombreOperario: string;
   tipoNombre: string;
   fecha: string;
   detalle: string;
   observaciones?: string | null;
+  cargadoPor?: string | null;
 }): string {
   let texto = `Hola ${nombreOperario}, te informamos la siguiente novedad:\n*${tipoNombre}* — ${fecha}\n${detalle}`;
   if (observaciones) texto += `\n${observaciones}`;
+  // AGREGADO 2026-12-28, a pedido de Dante: que quede claro quién la cargó.
+  if (cargadoPor) texto += `\nCargado por: ${cargadoPor}`;
   return texto;
 }

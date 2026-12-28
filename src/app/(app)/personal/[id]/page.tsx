@@ -206,6 +206,7 @@ export default async function FichaPersonalPage({
                                 )
                               : `${m.cantidad} días`,
                             observaciones: m.observaciones,
+                            cargadoPor: admin?.nombre,
                           })}
                           notificadaEnInicial={m.notificada_en}
                         />
