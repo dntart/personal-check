@@ -86,6 +86,19 @@ export function formatearFechaLarga(fecha: string): string {
 }
 
 /**
+ * "2026-12-28" -> "28/12/2026 (lun)" (AGREGADO 2026-12-29, a pedido de
+ * Dante: "sería práctico si en los días... diga si fue lunes martes etc"
+ * en el resumen de las novedades). Mismo cuidado que formatearFechaLarga:
+ * Date.UTC + getUTCDay(), nunca el local time del browser.
+ */
+export function formatearFechaConDia(fecha: string): string {
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  const diaSemanaISO = new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay() || 7; // domingo (0) -> 7
+  const corto = DIAS_SEMANA.find((d) => d.valor === diaSemanaISO)?.corto ?? "";
+  return `${formatearFecha(fecha)} (${corto})`;
+}
+
+/**
  * Efecto de un movimiento sobre el saldo en días (spec sección 5).
  * - suma: se suma la cantidad tal cual (incluye ajuste_manual, donde el
  *   admin ya carga el signo en `cantidad`)

@@ -6,6 +6,7 @@ import {
   DIAS_SEMANA,
   formatearHora,
   formatearFecha,
+  formatearFechaConDia,
   formatearMinutosComoHoras,
 } from "@/lib/personal/reglas";
 import { formatearCantidad } from "@/lib/personal/generar-informe";
@@ -155,7 +156,7 @@ export default async function FichaPersonalPage({
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-medium">{tipo?.nombre}</span>
                     <span className="font-mono opacity-70">
-                      {formatearFecha(m.fecha)}
+                      {formatearFechaConDia(m.fecha)}
                     </span>
                   </div>
                   <p className="mt-1 font-mono">
@@ -210,6 +211,12 @@ export default async function FichaPersonalPage({
                           : `${m.cantidad} días`,
                         observaciones: m.observaciones,
                         cargadoPor: admin?.nombre,
+                        saldoResultante:
+                          tipo &&
+                          tipo.unidad === "dias" &&
+                          tipo.impacto !== "neutro"
+                            ? saldo
+                            : undefined,
                       })}
                       notificadaEnInicial={m.notificada_en}
                     />

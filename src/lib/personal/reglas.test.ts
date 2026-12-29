@@ -4,6 +4,7 @@ import {
   formatearHora,
   formatearFecha,
   formatearFechaLarga,
+  formatearFechaConDia,
   calcularEfecto,
   formatearMinutosComoHoras,
   esAdministracion,
@@ -46,6 +47,13 @@ describe("formatearFechaLarga", () => {
       "domingo 20 de diciembre de 2026",
     );
     expect(formatearFechaLarga("2026-01-01")).toBe("jueves 1 de enero de 2026");
+  });
+});
+
+describe("formatearFechaConDia", () => {
+  it("agrega el día de la semana corto entre paréntesis", () => {
+    expect(formatearFechaConDia("2026-12-28")).toBe("28/12/2026 (Lun)");
+    expect(formatearFechaConDia("2026-12-20")).toBe("20/12/2026 (Dom)");
   });
 });
 
