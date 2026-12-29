@@ -22,6 +22,39 @@ type ResultadoInvitacion =
   { id: string; yaExistia: boolean } | { error: string };
 
 /**
+ * Cambia el email de login de un usuario ya existente. Hace falta tocar
+ * auth.users (vía Admin API), no solo la columna email de
+ * personalcheck.admins: signInWithPassword, generarLinkInvitacion y
+ * existeCuentaActiva resuelven la cuenta por el email de auth.users — si
+ * solo editáramos la columna de personalcheck, el login seguiría pidiendo
+ * el email viejo y un link de recuperación al email nuevo terminaría
+ * creándole una identidad de auth distinta en vez de reusar la que ya
+ * tiene. `email_confirm: true` para que quede utilizable al toque, sin
+ * que GoTrue le exija confirmar por mail (el Admin ya está vouching por
+ * ese email al cargarlo).
+ */
+export async function actualizarEmailUsuario(
+  userId: string,
+  nuevoEmail: string,
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${url}/auth/v1/admin/users/${userId}`, {
+    method: "PUT",
+    headers: headers(),
+    body: JSON.stringify({ email: nuevoEmail, email_confirm: true }),
+  });
+  if (res.ok) return { ok: true };
+
+  const data = await res.json().catch(() => ({}) as Record<string, string>);
+  const mensaje = data.msg || data.error_description || data.error || "";
+  const yaRegistrado = /already.*registered|already exists/i.test(mensaje);
+  return {
+    error: yaRegistrado
+      ? "Ese email ya está en uso por otra cuenta."
+      : mensaje || "No se pudo actualizar el email.",
+  };
+}
+
+/**
  * Chequea, bypaseando RLS con la service key, si el email pertenece a un
  * admin/supervisor activo o a un super_admin de PersonalCheck. La usa
  * /recuperar-contrasena (que corre sin sesión) por dos motivos: nunca decir

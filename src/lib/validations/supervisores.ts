@@ -10,3 +10,8 @@ export const invitarSupervisorSchema = z.object({
 export const actualizarAreasSupervisorSchema = z.object({
   areaIds: z.array(z.string().uuid()).min(1, "Elegí al menos un área"),
 });
+
+export const editarSupervisorSchema = z.object({
+  nombre: z.string().trim().min(1, "Ingresá un nombre"),
+  email: z.email("Ingresá un email válido"),
+});

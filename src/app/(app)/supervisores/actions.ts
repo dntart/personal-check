@@ -7,10 +7,12 @@ import { registrarAuditoria } from "@/lib/personal/auditoria";
 import {
   invitarOEncontrarUsuario,
   generarLinkInvitacion,
+  actualizarEmailUsuario,
 } from "@/lib/supabase/admin-api";
 import {
   invitarSupervisorSchema,
   actualizarAreasSupervisorSchema,
+  editarSupervisorSchema,
 } from "@/lib/validations/supervisores";
 
 export type EstadoSupervisor = { error: string } | null;
@@ -175,6 +177,74 @@ export async function actualizarAreasSupervisor(
     entidadId: supervisorId,
     datosAnteriores: { areaIds: areasAnteriores },
     datosNuevos: { areaIds: parsed.data.areaIds },
+  });
+
+  redirect("/supervisores");
+}
+
+/**
+ * Editar nombre y/o email de un supervisor ya existente (a pedido de
+ * Dante, 2026-12-29: no había forma de corregir un email mal cargado o uno
+ * que la persona ya no revisa — reinvitarla con el email nuevo fallaba
+ * porque el viejo ya es admin/supervisor de la organización). Si el email
+ * cambia, primero se actualiza en auth.users (ver admin-api.ts) y recién
+ * si eso sale bien se actualiza personalcheck.admins — así nunca quedan
+ * desincronizados entre sí.
+ */
+export async function actualizarSupervisor(
+  supervisorId: string,
+  _estadoPrevio: EstadoSupervisor,
+  formData: FormData,
+): Promise<EstadoSupervisor> {
+  const sesion = await obtenerSesion();
+  if (!sesion || sesion.tipo !== "admin" || sesion.rol !== "admin") {
+    return {
+      error: "Solo un Admin de organización puede editar supervisores.",
+    };
+  }
+
+  const parsed = editarSupervisorSchema.safeParse({
+    nombre: formData.get("nombre"),
+    email: formData.get("email"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+
+  const supabase = await createClient();
+
+  const { data: supervisor } = await supabase
+    .from("admins")
+    .select("id, nombre, email")
+    .eq("id", supervisorId)
+    .eq("rol", "supervisor")
+    .maybeSingle();
+
+  if (!supervisor) return { error: "No se encontró ese supervisor." };
+
+  if (parsed.data.email !== supervisor.email) {
+    const resultado = await actualizarEmailUsuario(
+      supervisorId,
+      parsed.data.email,
+    );
+    if ("error" in resultado) return { error: resultado.error };
+  }
+
+  const { error } = await supabase
+    .from("admins")
+    .update({ nombre: parsed.data.nombre, email: parsed.data.email })
+    .eq("id", supervisorId);
+
+  if (error) return { error: "No se pudo guardar los cambios." };
+
+  await registrarAuditoria(supabase, {
+    organizacionId: sesion.organizacionId,
+    adminId: sesion.id,
+    accion: "editar",
+    entidad: "admin",
+    entidadId: supervisorId,
+    datosAnteriores: { nombre: supervisor.nombre, email: supervisor.email },
+    datosNuevos: { nombre: parsed.data.nombre, email: parsed.data.email },
   });
 
   redirect("/supervisores");

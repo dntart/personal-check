@@ -10,6 +10,7 @@ import { InvitarSupervisorForm } from "./InvitarSupervisorForm";
 import { EliminarSupervisorButton } from "./EliminarSupervisorButton";
 import { CopiarLinkInvitacion } from "./CopiarLinkInvitacion";
 import { EditarAreasSupervisor } from "./EditarAreasSupervisor";
+import { EditarSupervisor } from "./EditarSupervisor";
 
 export default async function SupervisoresPage() {
   const sesion = await obtenerSesion();
@@ -62,6 +63,11 @@ export default async function SupervisoresPage() {
                 </div>
                 <div className="flex flex-col items-end gap-2">
                   <CopiarLinkInvitacion email={s.email} />
+                  <EditarSupervisor
+                    supervisorId={s.id}
+                    nombreActual={s.nombre}
+                    emailActual={s.email}
+                  />
                   <EditarAreasSupervisor
                     supervisorId={s.id}
                     areas={areas}
