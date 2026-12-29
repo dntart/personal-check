@@ -6,3 +6,7 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const recuperarContrasenaSchema = z.object({
+  email: z.email("Ingresá un email válido"),
+});

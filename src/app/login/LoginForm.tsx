@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { login } from "./actions";
 import { CampoContrasena } from "@/components/CampoContrasena";
 
@@ -34,6 +35,12 @@ export function LoginForm() {
           required
           className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-acento"
         />
+        <Link
+          href="/recuperar-contrasena"
+          className="self-end text-sm text-acento hover:underline"
+        >
+          ¿Olvidaste tu contraseña?
+        </Link>
       </div>
 
       {estado?.error && (

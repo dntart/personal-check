@@ -22,6 +22,33 @@ type ResultadoInvitacion =
   { id: string; yaExistia: boolean } | { error: string };
 
 /**
+ * Chequea, bypaseando RLS con la service key, si el email pertenece a un
+ * admin/supervisor activo o a un super_admin de PersonalCheck. La usa
+ * /recuperar-contrasena (que corre sin sesión) por dos motivos: nunca decir
+ * "ese email no existe" — si no, cualquiera podría usar el formulario para
+ * averiguar qué emails son cuentas de este SaaS — y no generarle una cuenta
+ * nueva a un email que nunca fue invitado (generarLinkInvitacion pide type
+ * "invite" para un email sin cuenta, y eso crea el usuario en auth.users).
+ */
+export async function existeCuentaActiva(email: string): Promise<boolean> {
+  const filtro = `email=ilike.${encodeURIComponent(email)}&select=id`;
+  const [admins, superAdmins] = await Promise.all([
+    fetch(`${url}/rest/v1/admins?${filtro}&deleted_at=is.null`, {
+      headers: { ...headers(), "Accept-Profile": "personalcheck" },
+    }),
+    fetch(`${url}/rest/v1/super_admins?${filtro}`, {
+      headers: { ...headers(), "Accept-Profile": "personalcheck" },
+    }),
+  ]);
+  const [filasAdmins, filasSuperAdmins]: [unknown[], unknown[]] =
+    await Promise.all([
+      admins.ok ? admins.json() : [],
+      superAdmins.ok ? superAdmins.json() : [],
+    ]);
+  return filasAdmins.length > 0 || filasSuperAdmins.length > 0;
+}
+
+/**
  * Invita a un email a PersonalCheck (spec sección 3: alta de admins/
  * supervisores exclusivamente por invitación).
  *
