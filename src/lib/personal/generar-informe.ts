@@ -123,11 +123,12 @@ export async function generarPdf(
 
     autoTable(doc, {
       startY: finTabla + 16,
-      head: [["Persona", "Total días", "Total horas"]],
+      head: [["Persona", "Total días", "Total horas", "Saldo actual"]],
       body: datos.resumen.map((r) => [
         r.nombre,
         celdaResumen(r.totalDias, "dias"),
         celdaResumen(r.totalMinutos, "minutos"),
+        celdaResumen(r.saldoActual, "dias"),
       ]),
       styles: { fontSize: 8 },
       headStyles: { fillColor: [31, 77, 76] },
@@ -175,6 +176,7 @@ export async function generarExcel(
         "Total histórico (días)": r.totalDias,
         "Total histórico (horas)":
           Math.round((r.totalMinutos / 60) * 100) / 100,
+        "Saldo actual (días)": r.saldoActual,
       })),
     );
     XLSX.utils.book_append_sheet(libro, hojaResumen, "Resumen");

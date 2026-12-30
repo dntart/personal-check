@@ -403,6 +403,9 @@ export function InformeDescarga({
                       <th className="px-2 py-1.5 text-right font-medium">
                         Total minutos
                       </th>
+                      <th className="px-2 py-1.5 text-right font-medium">
+                        Saldo actual
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -417,6 +420,9 @@ export function InformeDescarga({
                         </td>
                         <td className="px-2 py-1.5 text-right font-mono">
                           {celdaResumen(r.totalMinutos, "minutos")}
+                        </td>
+                        <td className="px-2 py-1.5 text-right font-mono">
+                          {celdaResumen(r.saldoActual, "dias")}
                         </td>
                       </tr>
                     ))}

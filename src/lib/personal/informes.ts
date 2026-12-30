@@ -42,6 +42,15 @@ export type ResumenPersona = {
   nombre: string;
   totalDias: number;
   totalMinutos: number;
+  /**
+   * Saldo general actual (AGREGADO 2026-12-30, a pedido de Dante: ver junto
+   * al total filtrado cuántos días le quedan a favor). A diferencia de
+   * `totalDias` (que respeta el filtro elegido — un tipo puntual o el
+   * agregado con signo), este siempre es el neto histórico de TODOS los
+   * movimientos en días, el mismo criterio que el "Saldo" de Nómina — no
+   * cambia según qué tipos específicos haya elegido el admin.
+   */
+  saldoActual: number;
 };
 
 export type DatosInforme = {
@@ -196,12 +205,26 @@ export async function obtenerInforme(
     const diasPorOperario = new Map<string, number>();
     const minutosPorOperario = new Map<string, number>();
     const nombrePorOperario = new Map<string, string>();
+    const saldoActualPorOperario = new Map<string, number>();
 
     for (const m of todos) {
       if (!operariosDelInforme.has(m.operario_id)) continue;
       const t = m.tipos_movimiento;
-      if (!t || !cumpleFiltro(t, params)) continue;
+      if (!t) continue;
       nombrePorOperario.set(m.operario_id, m.operarios?.nombre ?? "—");
+
+      // Saldo general: TODOS los movimientos en días, sin filtrar por
+      // `params` — mismo cálculo que Nómina, independiente de qué tipo
+      // específico haya elegido el admin para el resto del informe.
+      if (t.unidad === "dias") {
+        saldoActualPorOperario.set(
+          m.operario_id,
+          (saldoActualPorOperario.get(m.operario_id) ?? 0) +
+            calcularEfecto(t.impacto, m.cantidad),
+        );
+      }
+
+      if (!cumpleFiltro(t, params)) continue;
 
       if (params.modo === "agregado") {
         // Agregado: neto con signo (el resumen "de siempre").
@@ -231,6 +254,7 @@ export async function obtenerInforme(
         nombre: nombrePorOperario.get(id) ?? "—",
         totalDias: diasPorOperario.get(id) ?? 0,
         totalMinutos: minutosPorOperario.get(id) ?? 0,
+        saldoActual: saldoActualPorOperario.get(id) ?? 0,
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
   }
