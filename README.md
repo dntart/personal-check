@@ -110,6 +110,10 @@ proyecto compartido del portfolio):
     diferencia de Corregir/Eliminar, cualquier admin o supervisor con
     acceso a esa área puede compartir/notificar una novedad aunque no la
     haya cargado él
+25. `20261230_personalcheck_falta_injustificada_neutro.sql` — cambia el
+    impacto de "Falta injustificada" de `resta` a `neutro`: ya implica
+    descuento de sueldo fuera del sistema, restar también del saldo de
+    días a favor era un doble descuento
 
 Además, en **Project Settings > Data API**, el schema `personalcheck` y sus
 11 tablas tienen que estar tildados en "Exposed schemas" / "Exposed tables"
