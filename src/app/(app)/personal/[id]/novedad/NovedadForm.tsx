@@ -6,11 +6,12 @@ import {
   OPCIONES_BLOQUE_30,
   OPCIONES_BLOQUE_30_ACUMULADO,
   formatearMinutosComoHoras,
+  formatearFecha,
   formatearFechaLarga,
   puedeCompensarHoras,
-  rangoDeFechas,
   CODIGO_COMPENSADO_TOMADO,
 } from "@/lib/personal/reglas";
+import { SelectorCalendarioMultiple } from "@/components/SelectorCalendarioMultiple";
 
 function hoyISO(): string {
   return new Date().toISOString().slice(0, 10);
@@ -65,35 +66,55 @@ export function NovedadForm({
   const puedeCompensar = puedeCompensarHoras(tipoSeleccionado?.codigo);
   const [horasCompensar, setHorasCompensar] = useState(0);
 
-  // Rango de fechas (AGREGADO 2026-12-30, a pedido de Dante: "cargar
-  // varios días de una, como una reserva de hotel"). Solo tiene sentido
-  // para tipos en días, y nunca junto con "descontar horas acumuladas"
-  // (que es de un solo día) — mismo criterio que el respaldo del servidor
-  // en actions.ts.
+  // Selección múltiple de días (AGREGADO 2026-12-30, a pedido de Dante:
+  // "necesito seleccionar... lunes a miércoles... salteado" — un rango
+  // desde/hasta no alcanza porque no es necesariamente consecutivo). Solo
+  // tiene sentido para tipos en días, y nunca junto con "descontar horas
+  // acumuladas" (que es de un solo día) — mismo criterio que el respaldo
+  // del servidor en actions.ts.
   const permiteRango = !esMinutos && !puedeCompensar;
 
-  const [fechaDesde, setFechaDesde] = useState(hoyISO());
-  const [fechaHasta, setFechaHasta] = useState(hoyISO());
+  const [fechaUnica, setFechaUnica] = useState(hoyISO());
+  const [fechasElegidas, setFechasElegidas] = useState<Set<string>>(
+    () => new Set([hoyISO()]),
+  );
   const [confirmaFutura, setConfirmaFutura] = useState(false);
 
-  function cambiarFechaDesde(nueva: string) {
-    setFechaDesde(nueva);
-    if (fechaHasta < nueva) setFechaHasta(nueva);
+  function toggleFecha(fecha: string) {
+    setFechasElegidas((prev) => {
+      const next = new Set(prev);
+      if (next.has(fecha)) {
+        // Siempre tiene que quedar al menos un día elegido.
+        if (next.size > 1) next.delete(fecha);
+      } else {
+        next.add(fecha);
+      }
+      return next;
+    });
     setConfirmaFutura(false);
   }
 
-  function cambiarFechaHasta(nueva: string) {
-    setFechaHasta(nueva);
-    setConfirmaFutura(false);
+  function cambiarTipo(nuevoId: string) {
+    const nuevoTipo = tiposSeleccionables.find((t) => t.id === nuevoId);
+    const nuevoPermiteRango =
+      nuevoTipo?.unidad !== "minutos" &&
+      !puedeCompensarHoras(nuevoTipo?.codigo);
+    // Al cambiar de modo (único <-> múltiple), que no se "pierda" la fecha
+    // que ya había elegido.
+    if (nuevoPermiteRango && !permiteRango) {
+      setFechasElegidas(new Set([fechaUnica]));
+    } else if (!nuevoPermiteRango && permiteRango) {
+      setFechaUnica([...fechasElegidas].sort()[0] ?? hoyISO());
+    }
+    setTipoId(nuevoId);
+    setCantidad(1);
   }
 
-  const diasDelRango = permiteRango
-    ? rangoDeFechas(fechaDesde, fechaHasta)
-    : [fechaDesde];
-  const esFutura = diasDelRango[diasDelRango.length - 1] > hoyISO();
-  // Misma cantidad se aplica a cada día del rango (ver ayuda debajo de
+  const fechas = permiteRango ? [...fechasElegidas].sort() : [fechaUnica];
+  const esFutura = fechas.some((f) => f > hoyISO());
+  // Misma cantidad se aplica a cada día elegido (ver ayuda debajo de
   // "Cantidad"), así que el total pedido es cantidad × cantidad de días.
-  const diasSolicitados = cantidad * diasDelRango.length;
+  const diasSolicitados = cantidad * fechas.length;
 
   // Subcategorías (ej. "Falta justificada" con Día compensado / Certificado
   // médico / Certificado de estudio / Otras razones particulares, agregado
@@ -114,10 +135,7 @@ export function NovedadForm({
           id="tipoMovimientoId"
           name="tipoMovimientoId"
           value={tipoId}
-          onChange={(e) => {
-            setTipoId(e.target.value);
-            setCantidad(1);
-          }}
+          onChange={(e) => cambiarTipo(e.target.value)}
           className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-acento"
         >
           {sinGrupo.map((t) => (
@@ -139,54 +157,54 @@ export function NovedadForm({
         </select>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="fecha" className="text-sm font-medium">
-          {permiteRango ? "Fecha desde" : "Fecha"}
-        </label>
-        <input
-          id="fecha"
-          name="fecha"
-          type="date"
-          required
-          value={fechaDesde}
-          onChange={(e) => cambiarFechaDesde(e.target.value)}
-          className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
-        />
-      </div>
-
-      {permiteRango && (
+      {permiteRango ? (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fechaHasta" className="text-sm font-medium">
-            Fecha hasta
-          </label>
-          <input
-            id="fechaHasta"
-            name="fechaHasta"
-            type="date"
-            required
-            min={fechaDesde}
-            value={fechaHasta}
-            onChange={(e) => cambiarFechaHasta(e.target.value)}
-            className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
+          <label className="text-sm font-medium">Días</label>
+          <SelectorCalendarioMultiple
+            fechasElegidas={fechasElegidas}
+            onToggle={toggleFecha}
           />
           <p className="text-xs opacity-60">
-            Dejala igual a &quot;Fecha desde&quot; para un solo día, o elegí una
-            fecha posterior para cargar varios días de una — se crea una novedad
-            por cada día del rango, como al reservar varias noches.
+            Tocá cada día para sumarlo o sacarlo — no hace falta que sean
+            consecutivos. Se crea una novedad por cada día elegido.
           </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="fecha" className="text-sm font-medium">
+            Fecha
+          </label>
+          <input
+            id="fecha"
+            type="date"
+            required
+            value={fechaUnica}
+            onChange={(e) => {
+              setFechaUnica(e.target.value);
+              setConfirmaFutura(false);
+            }}
+            className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
+          />
         </div>
       )}
 
+      {/* El server action recibe siempre la lista completa de fechas acá,
+          sin importar el modo (único o múltiple) — un solo input hidden
+          por día elegido. */}
+      {fechas.map((f) => (
+        <input key={f} type="hidden" name="fechas" value={f} />
+      ))}
+
       <div className="flex flex-col gap-1.5">
         <p className="rounded-sm border border-borde bg-superficie px-3 py-2 text-base font-semibold">
-          {diasDelRango.length > 1
-            ? `📅 Vas a cargar ${diasDelRango.length} días: del ${formatearFechaLarga(fechaDesde)} al ${formatearFechaLarga(fechaHasta)}`
-            : `📅 Vas a cargar: ${formatearFechaLarga(fechaDesde)}`}
+          {fechas.length > 1
+            ? `📅 Vas a cargar ${fechas.length} días: ${fechas.map(formatearFecha).join(", ")}`
+            : `📅 Vas a cargar: ${formatearFechaLarga(fechas[0])}`}
         </p>
         {esFutura && (
           <div className="flex flex-col gap-2 rounded-sm border border-negativo bg-negativo/10 px-3 py-2">
             <p className="text-sm font-semibold text-negativo">
-              ⚠️ Esta fecha es a FUTURO. Si cargabas algo atrasado y te
+              ⚠️ Hay una fecha a FUTURO. Si cargabas algo atrasado y te
               confundiste de mes, corregila antes de seguir.
             </p>
             <label className="flex items-center gap-2 text-sm text-negativo">
@@ -253,10 +271,10 @@ export function NovedadForm({
               ` — esto le va a dejar un saldo de ${saldoActual - diasSolicitados} días`}
           </p>
         )}
-        {diasDelRango.length > 1 && (
+        {fechas.length > 1 && (
           <p className="text-xs opacity-60">
-            Esta cantidad se aplica a cada uno de los {diasDelRango.length} días
-            del rango — se crea una novedad por día.
+            Esta cantidad se aplica a cada uno de los {fechas.length} días
+            elegidos — se crea una novedad por día.
           </p>
         )}
       </div>
@@ -359,8 +377,8 @@ export function NovedadForm({
       >
         {enviando
           ? "Guardando…"
-          : diasDelRango.length > 1
-            ? `Cargar ${diasDelRango.length} novedades`
+          : fechas.length > 1
+            ? `Cargar ${fechas.length} novedades`
             : "Cargar novedad"}
       </button>
     </form>

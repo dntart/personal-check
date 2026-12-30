@@ -27,12 +27,13 @@ export const editarHorarioSchema = z.object({
 export const cargarNovedadSchema = z.object({
   operarioId: z.string().uuid(),
   tipoMovimientoId: z.string().uuid(),
-  fecha: z.string().min(1, "Elegí una fecha"),
-  // Rango de fechas (AGREGADO 2026-12-30, a pedido de Dante: cargar varios
-  // días de una, como un rango de reserva de hotel, en vez de repetir el
-  // formulario día por día) — "" u omitido significa "un solo día", igual
-  // que antes.
-  fechaHasta: z.string().optional(),
+  // Uno o varios días sueltos, no necesariamente consecutivos (AGREGADO
+  // 2026-12-30, a pedido de Dante: elegirlos a mano en un calendario propio,
+  // ej. "lunes a miércoles" salteando el resto de la semana) — se crea una
+  // novedad por cada fecha de la lista.
+  fechas: z
+    .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida"))
+    .min(1, "Elegí al menos un día"),
   cantidad: z.coerce.number(),
   observaciones: z.string().trim().optional(),
   horasCompensarMinutos: z.coerce.number().int().min(0).optional(),

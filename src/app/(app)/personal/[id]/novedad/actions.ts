@@ -15,7 +15,6 @@ import {
   esBloque30,
   formatearMinutosComoHoras,
   puedeCompensarHoras,
-  rangoDeFechas,
   CODIGO_HORAS_EXTRA_COMPENSADAS,
 } from "@/lib/personal/reglas";
 import { enviarEmail } from "@/lib/resend";
@@ -48,8 +47,7 @@ export async function cargarNovedad(
   const parsed = cargarNovedadSchema.safeParse({
     operarioId,
     tipoMovimientoId: formData.get("tipoMovimientoId"),
-    fecha: formData.get("fecha"),
-    fechaHasta: formData.get("fechaHasta") || undefined,
+    fechas: formData.getAll("fechas"),
     cantidad: formData.get("cantidad"),
     observaciones: formData.get("observaciones") || undefined,
     horasCompensarMinutos: formData.get("horasCompensarMinutos") || undefined,
@@ -95,23 +93,20 @@ export async function cargarNovedad(
     };
   }
 
-  // Rango de fechas (AGREGADO 2026-12-30, a pedido de Dante: cargar varios
-  // días de una, como un rango de reserva de hotel). Solo tiene sentido
-  // para tipos en días — y nunca junto con "descontar horas acumuladas",
-  // que es inherentemente de un solo día (el formulario ya lo oculta en ese
-  // caso, esto es el respaldo del servidor).
-  const permiteRango = tipo.unidad === "dias" && horasCompensarMinutos === 0;
-  const fechas = permiteRango
-    ? rangoDeFechas(
-        parsed.data.fecha,
-        parsed.data.fechaHasta || parsed.data.fecha,
-      )
-    : [parsed.data.fecha];
+  // Uno o varios días sueltos (AGREGADO 2026-12-30, a pedido de Dante:
+  // elegirlos a mano en un calendario propio) — "descontar horas
+  // acumuladas" es inherentemente de un solo día, así que si viene con
+  // varias fechas (manipulando el formulario) solo se toma la primera; el
+  // formulario ya lo oculta para cualquier tipo con rango habilitado.
+  const fechas =
+    horasCompensarMinutos > 0
+      ? [parsed.data.fechas[0]]
+      : [...new Set(parsed.data.fechas)].sort();
 
-  const MAX_DIAS_POR_RANGO = 62;
-  if (fechas.length > MAX_DIAS_POR_RANGO) {
+  const MAX_DIAS_POR_CARGA = 62;
+  if (fechas.length > MAX_DIAS_POR_CARGA) {
     return {
-      error: `El rango elegido es demasiado largo (máximo ${MAX_DIAS_POR_RANGO} días).`,
+      error: `Elegiste demasiados días (máximo ${MAX_DIAS_POR_CARGA}).`,
     };
   }
 
@@ -149,6 +144,7 @@ export async function cargarNovedad(
     return { error: "No se pudo guardar la novedad." };
   }
 
+  const { fechas: _fechas, ...datosComunes } = parsed.data;
   await Promise.all(
     movimientosCreados.map((m) =>
       registrarAuditoria(supabase, {
@@ -157,14 +153,14 @@ export async function cargarNovedad(
         accion: "crear",
         entidad: "movimiento",
         entidadId: m.id,
-        datosNuevos: { ...parsed.data, fecha: m.fecha },
+        datosNuevos: { ...datosComunes, fecha: m.fecha },
       }),
     ),
   );
 
-  // Descontar horas acumuladas solo aplica a un único día (ver
-  // `permiteRango` más arriba) — acá `movimientosCreados` siempre tiene
-  // exactamente un elemento cuando se llega a este bloque.
+  // Descontar horas acumuladas solo aplica a un único día (ver `fechas`
+  // más arriba) — acá `movimientosCreados` siempre tiene exactamente un
+  // elemento cuando se llega a este bloque.
   if (horasCompensarMinutos > 0) {
     const { data: tipoCompensacion } = await supabase
       .from("tipos_movimiento")
@@ -180,9 +176,9 @@ export async function cargarNovedad(
           operario_id: operarioId,
           admin_id: sesion.id,
           tipo_movimiento_id: tipoCompensacion.id,
-          fecha: parsed.data.fecha,
+          fecha: fechas[0],
           cantidad: horasCompensarMinutos,
-          observaciones: `Compensa "${tipo.nombre}" del ${parsed.data.fecha}`,
+          observaciones: `Compensa "${tipo.nombre}" del ${fechas[0]}`,
         })
         .select("id")
         .single();
@@ -196,7 +192,7 @@ export async function cargarNovedad(
           entidadId: compensacion.id,
           datosNuevos: {
             tipoMovimientoId: tipoCompensacion.id,
-            fecha: parsed.data.fecha,
+            fecha: fechas[0],
             cantidad: horasCompensarMinutos,
             novedadCompensadaId: movimientosCreados[0].id,
           },

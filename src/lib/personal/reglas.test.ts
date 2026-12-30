@@ -5,7 +5,6 @@ import {
   formatearFecha,
   formatearFechaLarga,
   formatearFechaConDia,
-  rangoDeFechas,
   calcularEfecto,
   formatearMinutosComoHoras,
   esAdministracion,
@@ -55,32 +54,6 @@ describe("formatearFechaConDia", () => {
   it("agrega el día de la semana corto entre paréntesis", () => {
     expect(formatearFechaConDia("2026-12-28")).toBe("28/12/2026 (Lun)");
     expect(formatearFechaConDia("2026-12-20")).toBe("20/12/2026 (Dom)");
-  });
-});
-
-describe("rangoDeFechas", () => {
-  it("un solo día cuando desde y hasta son iguales", () => {
-    expect(rangoDeFechas("2026-12-14", "2026-12-14")).toEqual(["2026-12-14"]);
-  });
-
-  it("devuelve todos los días entre desde y hasta, inclusive", () => {
-    expect(rangoDeFechas("2026-12-14", "2026-12-16")).toEqual([
-      "2026-12-14",
-      "2026-12-15",
-      "2026-12-16",
-    ]);
-  });
-
-  it("cruza de mes sin perder días", () => {
-    expect(rangoDeFechas("2026-12-30", "2027-01-01")).toEqual([
-      "2026-12-30",
-      "2026-12-31",
-      "2027-01-01",
-    ]);
-  });
-
-  it("si hasta es anterior a desde, devuelve solo desde", () => {
-    expect(rangoDeFechas("2026-12-16", "2026-12-14")).toEqual(["2026-12-16"]);
   });
 });
 
