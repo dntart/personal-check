@@ -6,7 +6,7 @@ import { NominaTabla } from "./NominaTabla";
 
 const TITULOS_FILTRO: Record<NonNullable<FiltroNomina>, string> = {
   negativo: "Con saldo negativo",
-  positivo: "Con saldo positivo",
+  positivo: "Con días a favor",
   alertas: "Con alertas de saldo",
 };
 

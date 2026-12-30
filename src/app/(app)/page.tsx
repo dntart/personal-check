@@ -61,7 +61,7 @@ export default async function DashboardPage() {
             <p className="font-mono text-2xl font-semibold text-positivo">
               {stats.saldoPositivo}
             </p>
-            <p className="text-xs opacity-70">Con saldo positivo</p>
+            <p className="text-xs opacity-70">Con días a favor</p>
           </Link>
           <Link
             href={
