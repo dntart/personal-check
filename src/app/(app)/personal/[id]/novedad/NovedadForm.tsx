@@ -8,6 +8,7 @@ import {
   formatearMinutosComoHoras,
   formatearFechaLarga,
   puedeCompensarHoras,
+  rangoDeFechas,
 } from "@/lib/personal/reglas";
 
 function hoyISO(): string {
@@ -38,10 +39,6 @@ export function NovedadForm({
     FormData
   >(accionConId, null);
 
-  const [fecha, setFecha] = useState(hoyISO());
-  const esFutura = fecha > hoyISO();
-  const [confirmaFutura, setConfirmaFutura] = useState(false);
-
   // "Horas extra compensadas" es interno (AGREGADO 2026-12-22, extendido a
   // salidas anticipadas 2026-12-23): solo se crea junto a otra novedad,
   // nunca aparece suelto acá.
@@ -57,6 +54,33 @@ export function NovedadForm({
   const esMinutos = tipoSeleccionado?.unidad === "minutos";
   const puedeCompensar = puedeCompensarHoras(tipoSeleccionado?.codigo);
   const [horasCompensar, setHorasCompensar] = useState(0);
+
+  // Rango de fechas (AGREGADO 2026-12-30, a pedido de Dante: "cargar
+  // varios días de una, como una reserva de hotel"). Solo tiene sentido
+  // para tipos en días, y nunca junto con "descontar horas acumuladas"
+  // (que es de un solo día) — mismo criterio que el respaldo del servidor
+  // en actions.ts.
+  const permiteRango = !esMinutos && !puedeCompensar;
+
+  const [fechaDesde, setFechaDesde] = useState(hoyISO());
+  const [fechaHasta, setFechaHasta] = useState(hoyISO());
+  const [confirmaFutura, setConfirmaFutura] = useState(false);
+
+  function cambiarFechaDesde(nueva: string) {
+    setFechaDesde(nueva);
+    if (fechaHasta < nueva) setFechaHasta(nueva);
+    setConfirmaFutura(false);
+  }
+
+  function cambiarFechaHasta(nueva: string) {
+    setFechaHasta(nueva);
+    setConfirmaFutura(false);
+  }
+
+  const diasDelRango = permiteRango
+    ? rangoDeFechas(fechaDesde, fechaHasta)
+    : [fechaDesde];
+  const esFutura = diasDelRango[diasDelRango.length - 1] > hoyISO();
 
   // Subcategorías (ej. "Falta justificada" con Día compensado / Certificado
   // médico / Certificado de estudio / Otras razones particulares, agregado
@@ -101,22 +125,47 @@ export function NovedadForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="fecha" className="text-sm font-medium">
-          Fecha
+          {permiteRango ? "Fecha desde" : "Fecha"}
         </label>
         <input
           id="fecha"
           name="fecha"
           type="date"
           required
-          value={fecha}
-          onChange={(e) => {
-            setFecha(e.target.value);
-            setConfirmaFutura(false);
-          }}
+          value={fechaDesde}
+          onChange={(e) => cambiarFechaDesde(e.target.value)}
           className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
         />
+      </div>
+
+      {permiteRango && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="fechaHasta" className="text-sm font-medium">
+            Fecha hasta
+          </label>
+          <input
+            id="fechaHasta"
+            name="fechaHasta"
+            type="date"
+            required
+            min={fechaDesde}
+            value={fechaHasta}
+            onChange={(e) => cambiarFechaHasta(e.target.value)}
+            className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
+          />
+          <p className="text-xs opacity-60">
+            Dejala igual a &quot;Fecha desde&quot; para un solo día, o elegí una
+            fecha posterior para cargar varios días de una — se crea una novedad
+            por cada día del rango, como al reservar varias noches.
+          </p>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-1.5">
         <p className="rounded-sm border border-borde bg-superficie px-3 py-2 text-base font-semibold">
-          📅 Vas a cargar: {formatearFechaLarga(fecha)}
+          {diasDelRango.length > 1
+            ? `📅 Vas a cargar ${diasDelRango.length} días: del ${formatearFechaLarga(fechaDesde)} al ${formatearFechaLarga(fechaHasta)}`
+            : `📅 Vas a cargar: ${formatearFechaLarga(fechaDesde)}`}
         </p>
         {esFutura && (
           <div className="flex flex-col gap-2 rounded-sm border border-negativo bg-negativo/10 px-3 py-2">
@@ -172,6 +221,12 @@ export function NovedadForm({
         {!esMinutos && tipoSeleccionado?.nombre === "Ajuste manual" && (
           <p className="text-xs opacity-60">
             Podés cargar un número negativo para que reste del saldo.
+          </p>
+        )}
+        {diasDelRango.length > 1 && (
+          <p className="text-xs opacity-60">
+            Esta cantidad se aplica a cada uno de los {diasDelRango.length} días
+            del rango — se crea una novedad por día.
           </p>
         )}
       </div>
@@ -272,7 +327,11 @@ export function NovedadForm({
         disabled={enviando || (esFutura && !confirmaFutura)}
         className="mt-2 rounded-sm bg-acento px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
       >
-        {enviando ? "Guardando…" : "Cargar novedad"}
+        {enviando
+          ? "Guardando…"
+          : diasDelRango.length > 1
+            ? `Cargar ${diasDelRango.length} novedades`
+            : "Cargar novedad"}
       </button>
     </form>
   );

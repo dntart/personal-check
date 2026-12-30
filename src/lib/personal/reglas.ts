@@ -105,6 +105,30 @@ export function formatearFechaConDia(fecha: string): string {
  * - resta: se resta la cantidad
  * - neutro: no toca el saldo (falta justificada, tardanza)
  */
+/**
+ * "2026-12-14" a "2026-12-16" -> ["2026-12-14", "2026-12-15", "2026-12-16"]
+ * (AGREGADO 2026-12-30, a pedido de Dante: cargar una novedad de varios
+ * días eligiendo un rango, como una reserva de hotel, en vez de repetir el
+ * formulario día por día). `hasta` inclusive. Si `hasta` es anterior a
+ * `desde`, devuelve solo `desde` — nunca un rango invertido ni vacío (el
+ * llamador siempre necesita al menos un día para crear la novedad).
+ * Mismo cuidado que el resto del archivo: Date.UTC, nunca el local time
+ * del browser, para no correrse de día según el huso horario.
+ */
+export function rangoDeFechas(desde: string, hasta: string): string[] {
+  const [anioD, mesD, diaD] = desde.split("-").map(Number);
+  const [anioH, mesH, diaH] = hasta.split("-").map(Number);
+  const inicio = Date.UTC(anioD, mesD - 1, diaD);
+  const fin = Date.UTC(anioH, mesH - 1, diaH);
+  if (fin <= inicio) return [desde];
+
+  const dias: string[] = [];
+  for (let t = inicio; t <= fin; t += 24 * 60 * 60 * 1000) {
+    dias.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return dias;
+}
+
 export function calcularEfecto(
   impacto: "suma" | "resta" | "neutro",
   cantidad: number,

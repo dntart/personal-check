@@ -15,6 +15,7 @@ import {
   esBloque30,
   formatearMinutosComoHoras,
   puedeCompensarHoras,
+  rangoDeFechas,
   CODIGO_HORAS_EXTRA_COMPENSADAS,
 } from "@/lib/personal/reglas";
 import { enviarEmail } from "@/lib/resend";
@@ -48,6 +49,7 @@ export async function cargarNovedad(
     operarioId,
     tipoMovimientoId: formData.get("tipoMovimientoId"),
     fecha: formData.get("fecha"),
+    fechaHasta: formData.get("fechaHasta") || undefined,
     cantidad: formData.get("cantidad"),
     observaciones: formData.get("observaciones") || undefined,
     horasCompensarMinutos: formData.get("horasCompensarMinutos") || undefined,
@@ -60,7 +62,7 @@ export async function cargarNovedad(
 
   const { data: tipo } = await supabase
     .from("tipos_movimiento")
-    .select("id, codigo, nombre, requiere_adjunto")
+    .select("id, codigo, nombre, unidad, requiere_adjunto")
     .eq("id", parsed.data.tipoMovimientoId)
     .maybeSingle();
 
@@ -93,6 +95,26 @@ export async function cargarNovedad(
     };
   }
 
+  // Rango de fechas (AGREGADO 2026-12-30, a pedido de Dante: cargar varios
+  // días de una, como un rango de reserva de hotel). Solo tiene sentido
+  // para tipos en días — y nunca junto con "descontar horas acumuladas",
+  // que es inherentemente de un solo día (el formulario ya lo oculta en ese
+  // caso, esto es el respaldo del servidor).
+  const permiteRango = tipo.unidad === "dias" && horasCompensarMinutos === 0;
+  const fechas = permiteRango
+    ? rangoDeFechas(
+        parsed.data.fecha,
+        parsed.data.fechaHasta || parsed.data.fecha,
+      )
+    : [parsed.data.fecha];
+
+  const MAX_DIAS_POR_RANGO = 62;
+  if (fechas.length > MAX_DIAS_POR_RANGO) {
+    return {
+      error: `El rango elegido es demasiado largo (máximo ${MAX_DIAS_POR_RANGO} días).`,
+    };
+  }
+
   const adjuntoUrl = String(formData.get("adjuntoUrl") ?? "").trim() || null;
   // TEMPORAL (2026-09-17, a pedido explícito de Dante): el bucket de
   // Supabase Storage para las fotos de justificativo todavía no existe, así
@@ -107,34 +129,42 @@ export async function cargarNovedad(
   //   };
   // }
 
-  const { data: movimiento, error } = await supabase
+  const { data: movimientosCreados, error } = await supabase
     .from("movimientos")
-    .insert({
-      organizacion_id: sesion.organizacionId,
-      operario_id: operarioId,
-      admin_id: sesion.id,
-      tipo_movimiento_id: parsed.data.tipoMovimientoId,
-      fecha: parsed.data.fecha,
-      cantidad: parsed.data.cantidad,
-      observaciones: parsed.data.observaciones ?? null,
-      adjunto_url: adjuntoUrl,
-    })
-    .select("id")
-    .single();
+    .insert(
+      fechas.map((fecha) => ({
+        organizacion_id: sesion.organizacionId,
+        operario_id: operarioId,
+        admin_id: sesion.id,
+        tipo_movimiento_id: parsed.data.tipoMovimientoId,
+        fecha,
+        cantidad: parsed.data.cantidad,
+        observaciones: parsed.data.observaciones ?? null,
+        adjunto_url: adjuntoUrl,
+      })),
+    )
+    .select("id, fecha");
 
-  if (error || !movimiento) {
+  if (error || !movimientosCreados || movimientosCreados.length === 0) {
     return { error: "No se pudo guardar la novedad." };
   }
 
-  await registrarAuditoria(supabase, {
-    organizacionId: sesion.organizacionId,
-    adminId: sesion.id,
-    accion: "crear",
-    entidad: "movimiento",
-    entidadId: movimiento.id,
-    datosNuevos: parsed.data,
-  });
+  await Promise.all(
+    movimientosCreados.map((m) =>
+      registrarAuditoria(supabase, {
+        organizacionId: sesion.organizacionId,
+        adminId: sesion.id,
+        accion: "crear",
+        entidad: "movimiento",
+        entidadId: m.id,
+        datosNuevos: { ...parsed.data, fecha: m.fecha },
+      }),
+    ),
+  );
 
+  // Descontar horas acumuladas solo aplica a un único día (ver
+  // `permiteRango` más arriba) — acá `movimientosCreados` siempre tiene
+  // exactamente un elemento cuando se llega a este bloque.
   if (horasCompensarMinutos > 0) {
     const { data: tipoCompensacion } = await supabase
       .from("tipos_movimiento")
@@ -168,7 +198,7 @@ export async function cargarNovedad(
             tipoMovimientoId: tipoCompensacion.id,
             fecha: parsed.data.fecha,
             cantidad: horasCompensarMinutos,
-            novedadCompensadaId: movimiento.id,
+            novedadCompensadaId: movimientosCreados[0].id,
           },
         });
       }

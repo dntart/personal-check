@@ -28,6 +28,11 @@ export const cargarNovedadSchema = z.object({
   operarioId: z.string().uuid(),
   tipoMovimientoId: z.string().uuid(),
   fecha: z.string().min(1, "Elegí una fecha"),
+  // Rango de fechas (AGREGADO 2026-12-30, a pedido de Dante: cargar varios
+  // días de una, como un rango de reserva de hotel, en vez de repetir el
+  // formulario día por día) — "" u omitido significa "un solo día", igual
+  // que antes.
+  fechaHasta: z.string().optional(),
   cantidad: z.coerce.number(),
   observaciones: z.string().trim().optional(),
   horasCompensarMinutos: z.coerce.number().int().min(0).optional(),
