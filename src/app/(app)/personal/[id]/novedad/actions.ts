@@ -110,6 +110,13 @@ export async function cargarNovedad(
     };
   }
 
+  // "Cantidad" que llega del formulario es el TOTAL de toda la carga
+  // (AGREGADO 2026-12-30, a pedido de Dante: al tildar 10 días, el campo
+  // sugiere 10 en total, no 1 por día) — se reparte en partes iguales entre
+  // los días elegidos. Con un solo día (el caso de siempre) es una división
+  // por 1, no cambia nada.
+  const cantidadPorDia = parsed.data.cantidad / fechas.length;
+
   const adjuntoUrl = String(formData.get("adjuntoUrl") ?? "").trim() || null;
   // TEMPORAL (2026-09-17, a pedido explícito de Dante): el bucket de
   // Supabase Storage para las fotos de justificativo todavía no existe, así
@@ -133,7 +140,7 @@ export async function cargarNovedad(
         admin_id: sesion.id,
         tipo_movimiento_id: parsed.data.tipoMovimientoId,
         fecha,
-        cantidad: parsed.data.cantidad,
+        cantidad: cantidadPorDia,
         observaciones: parsed.data.observaciones ?? null,
         adjunto_url: adjuntoUrl,
       })),
@@ -144,7 +151,13 @@ export async function cargarNovedad(
     return { error: "No se pudo guardar la novedad." };
   }
 
-  const { fechas: _fechas, ...datosComunes } = parsed.data;
+  // No se audita con el "cantidad" total del formulario: cada fila guardó
+  // cantidadPorDia, que es lo que de verdad quedó en la base.
+  const {
+    fechas: _fechas,
+    cantidad: _cantidadTotal,
+    ...datosComunes
+  } = parsed.data;
   await Promise.all(
     movimientosCreados.map((m) =>
       registrarAuditoria(supabase, {
@@ -153,7 +166,11 @@ export async function cargarNovedad(
         accion: "crear",
         entidad: "movimiento",
         entidadId: m.id,
-        datosNuevos: { ...datosComunes, fecha: m.fecha },
+        datosNuevos: {
+          ...datosComunes,
+          fecha: m.fecha,
+          cantidad: cantidadPorDia,
+        },
       }),
     ),
   );

@@ -58,7 +58,14 @@ export function NovedadForm({
   // en días con impacto "resta" del catálogo hoy.
   const esCompensadoTomado =
     tipoSeleccionado?.codigo === CODIGO_COMPENSADO_TOMADO;
+  // "Cantidad" es el TOTAL de toda la carga (AGREGADO 2026-12-30, a pedido
+  // de Dante: al tildar 10 días en el calendario, el campo debería sugerir
+  // 10 — no 1 por día). Se reparte en partes iguales entre los días
+  // elegidos al guardar (ver actions.ts). Se auto-completa con la cantidad
+  // de días tildados mientras el admin no lo haya tocado a mano — si lo
+  // edita, `cantidadTocada` evita que el autocompletado se lo pise.
   const [cantidad, setCantidad] = useState(1);
+  const [cantidadTocada, setCantidadTocada] = useState(false);
   // Todo tipo en minutos, sin excepción, se carga en horas por desplegable
   // (2026-09-30, a pedido de Dante) — no hay ningún tipo del catálogo en
   // minutos que se cargue distinto, así que alcanza con mirar la unidad.
@@ -89,6 +96,7 @@ export function NovedadForm({
       } else {
         next.add(fecha);
       }
+      if (!cantidadTocada) setCantidad(next.size);
       return next;
     });
     setConfirmaFutura(false);
@@ -108,13 +116,14 @@ export function NovedadForm({
     }
     setTipoId(nuevoId);
     setCantidad(1);
+    setCantidadTocada(false);
   }
 
   const fechas = permiteRango ? [...fechasElegidas].sort() : [fechaUnica];
   const esFutura = fechas.some((f) => f > hoyISO());
-  // Misma cantidad se aplica a cada día elegido (ver ayuda debajo de
-  // "Cantidad"), así que el total pedido es cantidad × cantidad de días.
-  const diasSolicitados = cantidad * fechas.length;
+  // "Cantidad" ya es el total (ver más arriba) — se reparte en partes
+  // iguales al guardar, por eso acá alcanza con redondear para mostrar.
+  const cantidadPorDia = Math.round((cantidad / fechas.length) * 100) / 100;
 
   // Subcategorías (ej. "Falta justificada" con Día compensado / Certificado
   // médico / Certificado de estudio / Otras razones particulares, agregado
@@ -223,7 +232,9 @@ export function NovedadForm({
         <label htmlFor="cantidad" className="text-sm font-medium">
           {esMinutos
             ? `Horas de ${tipoSeleccionado?.nombre.toLowerCase()}`
-            : "Cantidad (± días)"}
+            : fechas.length > 1
+              ? "Cantidad total (± días)"
+              : "Cantidad (± días)"}
         </label>
         {esMinutos ? (
           <select
@@ -248,7 +259,10 @@ export function NovedadForm({
             step={0.5}
             required
             value={cantidad}
-            onChange={(e) => setCantidad(Number(e.target.value))}
+            onChange={(e) => {
+              setCantidad(Number(e.target.value));
+              setCantidadTocada(true);
+            }}
             className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
           />
         )}
@@ -260,21 +274,21 @@ export function NovedadForm({
         {esCompensadoTomado && (
           <p
             className={`rounded-sm border px-3 py-2 text-sm font-medium ${
-              diasSolicitados > saldoActual
+              cantidad > saldoActual
                 ? "border-negativo bg-negativo/10 text-negativo"
                 : "border-borde bg-superficie"
             }`}
           >
-            {diasSolicitados > saldoActual ? "⚠️ " : ""}
+            {cantidad > saldoActual ? "⚠️ " : ""}
             Tiene disponibles: {saldoActual} días a favor
-            {diasSolicitados > saldoActual &&
-              ` — esto le va a dejar un saldo de ${saldoActual - diasSolicitados} días`}
+            {cantidad > saldoActual &&
+              ` — esto le va a dejar un saldo de ${saldoActual - cantidad} días`}
           </p>
         )}
         {fechas.length > 1 && (
           <p className="text-xs opacity-60">
-            Esta cantidad se aplica a cada uno de los {fechas.length} días
-            elegidos — se crea una novedad por día.
+            Es el total de esta carga — se reparte en partes iguales entre los{" "}
+            {fechas.length} días elegidos ({cantidadPorDia} por día).
           </p>
         )}
       </div>
