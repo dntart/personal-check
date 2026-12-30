@@ -57,6 +57,9 @@ function FilaPersona({
         {persona.saldo > 0 ? "+" : ""}
         {persona.saldo}
       </td>
+      <td className="sticky left-[220px] z-10 min-w-[80px] bg-inherit px-3 py-2 text-right font-mono opacity-80 group-hover:brightness-95">
+        {persona.diasCompensadosTomados}
+      </td>
       {persona.dias.map((d) => (
         <td
           key={d.diaSemana}
@@ -96,6 +99,12 @@ function TablaPersonas({
             </th>
             <th className="sticky left-[140px] z-10 min-w-[80px] bg-papel px-3 py-2 text-right">
               Saldo
+            </th>
+            <th
+              className="sticky left-[220px] z-10 min-w-[80px] bg-papel px-3 py-2 text-right"
+              title="Días compensados tomados (histórico)"
+            >
+              Tomados
             </th>
             {DIAS_SEMANA.map((d) => (
               <th key={d.valor} className="min-w-[90px] px-3 py-2 text-center">
@@ -189,6 +198,13 @@ export function NominaTabla({
                   </p>
                   <div className="overflow-x-auto rounded-sm border border-borde">
                     <table className="w-full border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-borde bg-black/[.03] text-left text-xs uppercase tracking-wide opacity-70">
+                          <th className="px-3 py-2">Nombre</th>
+                          <th className="px-3 py-2 text-right">Saldo</th>
+                          <th className="px-3 py-2 text-right">Tomados</th>
+                        </tr>
+                      </thead>
                       <tbody>
                         {area.sinHorario.map((p) => (
                           <tr
@@ -214,6 +230,9 @@ export function NominaTabla({
                             >
                               {p.saldo > 0 ? "+" : ""}
                               {p.saldo}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono opacity-80">
+                              {p.diasCompensadosTomados}
                             </td>
                           </tr>
                         ))}

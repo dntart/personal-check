@@ -159,6 +159,15 @@ export const CODIGO_HORAS_EXTRA_COMPENSADAS = "horas_extra_compensadas";
 export const CODIGO_DIA_EXTRA_TRABAJADO = "dia_extra_trabajado";
 
 /**
+ * Contador informativo de días compensados tomados, acumulado histórico
+ * (AGREGADO 2026-12-30, a pedido de Dante: ver de un vistazo cuántos días
+ * compensados tomó cada persona y cuántos le quedan, para todo el personal
+ * a la vez) — mismo patrón que minutosTardanza/minutosExtra: se suma la
+ * cantidad de todas las novedades de este tipo, aparte del saldo neto.
+ */
+export const CODIGO_COMPENSADO_TOMADO = "compensado_tomado";
+
+/**
  * Además de "Día extra trabajado", las salidas anticipadas (AGREGADO
  * 2026-12-23, a pedido de Dante) también pueden cubrirse con horas extra
  * acumuladas — ej.: se va media hora antes, pero ya tiene horas a favor, así

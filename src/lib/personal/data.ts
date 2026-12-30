@@ -7,6 +7,7 @@ import {
   CODIGO_TARDANZA_INJUSTIFICADA,
   CODIGO_HORA_EXTRA_TRABAJADA,
   CODIGO_HORAS_EXTRA_COMPENSADAS,
+  CODIGO_COMPENSADO_TOMADO,
 } from "./reglas";
 import { agruparParaNomina, type AreaNomina } from "./nomina";
 
@@ -128,6 +129,7 @@ export async function obtenerNomina(): Promise<AreaNomina[]> {
   const saldoPorOperario = new Map<string, number>();
   const minutosTardanzaPorOperario = new Map<string, number>();
   const minutosExtraPorOperario = new Map<string, number>();
+  const diasCompensadosTomadosPorOperario = new Map<string, number>();
   for (const m of movimientos) {
     const tipo = m.tipos_movimiento as unknown as {
       impacto: "suma" | "resta" | "neutro";
@@ -158,6 +160,13 @@ export async function obtenerNomina(): Promise<AreaNomina[]> {
       }
       continue;
     }
+    if (tipo.codigo === CODIGO_COMPENSADO_TOMADO) {
+      diasCompensadosTomadosPorOperario.set(
+        m.operario_id,
+        (diasCompensadosTomadosPorOperario.get(m.operario_id) ?? 0) +
+          m.cantidad,
+      );
+    }
     const efecto = calcularEfecto(tipo.impacto, m.cantidad);
     saldoPorOperario.set(
       m.operario_id,
@@ -172,6 +181,7 @@ export async function obtenerNomina(): Promise<AreaNomina[]> {
     saldoPorOperario,
     minutosTardanzaPorOperario,
     minutosExtraPorOperario,
+    diasCompensadosTomadosPorOperario,
   );
 }
 

@@ -48,6 +48,7 @@ describe("agruparParaNomina", () => {
   ]);
   const minutosTardanzaPorOperario = new Map([["o1", 10]]);
   const minutosExtraPorOperario = new Map([["o1", 60]]);
+  const diasCompensadosTomadosPorOperario = new Map([["o1", 2]]);
 
   const resultado = agruparParaNomina(
     areas,
@@ -56,6 +57,7 @@ describe("agruparParaNomina", () => {
     saldoPorOperario,
     minutosTardanzaPorOperario,
     minutosExtraPorOperario,
+    diasCompensadosTomadosPorOperario,
   );
 
   it("descarta las áreas sin ningún operario", () => {
@@ -105,6 +107,7 @@ describe("agruparParaNomina", () => {
     expect(juan.saldo).toBe(5);
     expect(juan.minutosTardanza).toBe(10);
     expect(juan.minutosExtra).toBe(60);
+    expect(juan.diasCompensadosTomados).toBe(2);
   });
 
   it("alguien sin fila en los mapas de saldo/tardanza/extra queda en 0, no undefined", () => {
@@ -113,6 +116,7 @@ describe("agruparParaNomina", () => {
     expect(luis.saldo).toBe(0);
     expect(luis.minutosTardanza).toBe(0);
     expect(luis.minutosExtra).toBe(0);
+    expect(luis.diasCompensadosTomados).toBe(0);
   });
 });
 
@@ -123,6 +127,7 @@ describe("filtrarNomina", () => {
       saldo: 0,
       minutosTardanza: 0,
       minutosExtra: 0,
+      diasCompensadosTomados: 0,
       dias: [],
       ...p,
     };
@@ -195,6 +200,7 @@ describe("filtrarPorNombre", () => {
       saldo: 0,
       minutosTardanza: 0,
       minutosExtra: 0,
+      diasCompensadosTomados: 0,
       dias: [],
     };
   }

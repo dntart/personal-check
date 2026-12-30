@@ -19,6 +19,7 @@ export type PersonaNomina = {
   saldo: number;
   minutosTardanza: number;
   minutosExtra: number;
+  diasCompensadosTomados: number;
   dias: DiaCelda[];
 };
 
@@ -58,6 +59,7 @@ export function agruparParaNomina(
   saldoPorOperario: Map<string, number>,
   minutosTardanzaPorOperario: Map<string, number>,
   minutosExtraPorOperario: Map<string, number>,
+  diasCompensadosTomadosPorOperario: Map<string, number>,
 ): AreaNomina[] {
   // `operarios` ya viene filtrado por RLS a lo que la sesión actual puede
   // ver — un área sin nadie ahí (porque no hay personal, o porque un
@@ -80,6 +82,8 @@ export function agruparParaNomina(
         const minutosTardanza =
           minutosTardanzaPorOperario.get(operario.id) ?? 0;
         const minutosExtra = minutosExtraPorOperario.get(operario.id) ?? 0;
+        const diasCompensadosTomados =
+          diasCompensadosTomadosPorOperario.get(operario.id) ?? 0;
 
         if (horarios.length === 0) {
           sinHorario.push({
@@ -88,6 +92,7 @@ export function agruparParaNomina(
             saldo,
             minutosTardanza,
             minutosExtra,
+            diasCompensadosTomados,
             dias: [],
           });
           continue;
@@ -122,6 +127,7 @@ export function agruparParaNomina(
             saldo,
             minutosTardanza,
             minutosExtra,
+            diasCompensadosTomados,
             dias: armarDias(null),
           });
           continue;
@@ -134,6 +140,7 @@ export function agruparParaNomina(
             saldo,
             minutosTardanza,
             minutosExtra,
+            diasCompensadosTomados,
             dias: armarDias("manana"),
           });
         }
@@ -144,6 +151,7 @@ export function agruparParaNomina(
             saldo,
             minutosTardanza,
             minutosExtra,
+            diasCompensadosTomados,
             dias: armarDias("tarde"),
           });
         }
