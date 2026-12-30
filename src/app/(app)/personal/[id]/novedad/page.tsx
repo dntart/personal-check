@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   obtenerTiposMovimiento,
   obtenerMinutosExtraOperario,
+  obtenerSaldoOperario,
 } from "@/lib/personal/data";
 import { NovedadForm } from "./NovedadForm";
 
@@ -19,8 +20,8 @@ export default async function CargarNovedadPage({
   if (sesion.tipo !== "admin") redirect("/");
 
   const supabase = await createClient();
-  const [{ data: operario }, tipos, minutosExtraAcumulados] = await Promise.all(
-    [
+  const [{ data: operario }, tipos, minutosExtraAcumulados, saldoActual] =
+    await Promise.all([
       supabase
         .from("operarios")
         .select("id, nombre")
@@ -28,8 +29,8 @@ export default async function CargarNovedadPage({
         .maybeSingle(),
       obtenerTiposMovimiento(),
       obtenerMinutosExtraOperario(id),
-    ],
-  );
+      obtenerSaldoOperario(id),
+    ]);
 
   if (!operario) notFound();
 
@@ -45,6 +46,7 @@ export default async function CargarNovedadPage({
         operarioId={id}
         tipos={tipos}
         minutosExtraAcumulados={minutosExtraAcumulados}
+        saldoActual={saldoActual}
       />
     </div>
   );

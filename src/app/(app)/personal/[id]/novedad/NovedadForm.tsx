@@ -9,6 +9,7 @@ import {
   formatearFechaLarga,
   puedeCompensarHoras,
   rangoDeFechas,
+  CODIGO_COMPENSADO_TOMADO,
 } from "@/lib/personal/reglas";
 
 function hoyISO(): string {
@@ -28,10 +29,12 @@ export function NovedadForm({
   operarioId,
   tipos,
   minutosExtraAcumulados,
+  saldoActual,
 }: {
   operarioId: string;
   tipos: Tipo[];
   minutosExtraAcumulados: number;
+  saldoActual: number;
 }) {
   const accionConId = cargarNovedad.bind(null, operarioId);
   const [estado, formAction, enviando] = useActionState<
@@ -48,6 +51,13 @@ export function NovedadForm({
 
   const [tipoId, setTipoId] = useState(tiposSeleccionables[0]?.id ?? "");
   const tipoSeleccionado = tiposSeleccionables.find((t) => t.id === tipoId);
+  // Cuánto saldo queda disponible para tomarse (AGREGADO 2026-12-30, a
+  // pedido de Dante: avisar si se le está por dar más días compensados de
+  // los que tiene a favor) — solo aplica a este tipo puntual, es el único
+  // en días con impacto "resta" del catálogo hoy.
+  const esCompensadoTomado =
+    tipoSeleccionado?.codigo === CODIGO_COMPENSADO_TOMADO;
+  const [cantidad, setCantidad] = useState(1);
   // Todo tipo en minutos, sin excepción, se carga en horas por desplegable
   // (2026-09-30, a pedido de Dante) — no hay ningún tipo del catálogo en
   // minutos que se cargue distinto, así que alcanza con mirar la unidad.
@@ -81,6 +91,9 @@ export function NovedadForm({
     ? rangoDeFechas(fechaDesde, fechaHasta)
     : [fechaDesde];
   const esFutura = diasDelRango[diasDelRango.length - 1] > hoyISO();
+  // Misma cantidad se aplica a cada día del rango (ver ayuda debajo de
+  // "Cantidad"), así que el total pedido es cantidad × cantidad de días.
+  const diasSolicitados = cantidad * diasDelRango.length;
 
   // Subcategorías (ej. "Falta justificada" con Día compensado / Certificado
   // médico / Certificado de estudio / Otras razones particulares, agregado
@@ -101,7 +114,10 @@ export function NovedadForm({
           id="tipoMovimientoId"
           name="tipoMovimientoId"
           value={tipoId}
-          onChange={(e) => setTipoId(e.target.value)}
+          onChange={(e) => {
+            setTipoId(e.target.value);
+            setCantidad(1);
+          }}
           className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-acento"
         >
           {sinGrupo.map((t) => (
@@ -208,19 +224,33 @@ export function NovedadForm({
           </select>
         ) : (
           <input
-            key={tipoId}
             id="cantidad"
             name="cantidad"
             type="number"
             step={0.5}
             required
-            defaultValue={1}
+            value={cantidad}
+            onChange={(e) => setCantidad(Number(e.target.value))}
             className="rounded-sm border border-borde bg-superficie px-3 py-2 text-sm font-mono outline-none focus:border-acento"
           />
         )}
         {!esMinutos && tipoSeleccionado?.nombre === "Ajuste manual" && (
           <p className="text-xs opacity-60">
             Podés cargar un número negativo para que reste del saldo.
+          </p>
+        )}
+        {esCompensadoTomado && (
+          <p
+            className={`rounded-sm border px-3 py-2 text-sm font-medium ${
+              diasSolicitados > saldoActual
+                ? "border-negativo bg-negativo/10 text-negativo"
+                : "border-borde bg-superficie"
+            }`}
+          >
+            {diasSolicitados > saldoActual ? "⚠️ " : ""}
+            Tiene disponibles: {saldoActual} días a favor
+            {diasSolicitados > saldoActual &&
+              ` — esto le va a dejar un saldo de ${saldoActual - diasSolicitados} días`}
           </p>
         )}
         {diasDelRango.length > 1 && (
