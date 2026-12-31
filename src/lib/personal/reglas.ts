@@ -99,6 +99,36 @@ export function formatearFechaConDia(fecha: string): string {
 }
 
 /**
+ * Agrupa fechas ISO en sub-listas de días consecutivos del calendario real
+ * (AGREGADO 2026-12-30, a pedido de Dante: "si son días consecutivos...
+ * debería estar en un solo movimiento" — una licencia larga, ej. 30 días
+ * seguidos, no debería crear 30 filas idénticas en Novedades; pero días
+ * salteados, ej. lunes/martes/miércoles de varias semanas, sí tienen que
+ * quedar separados). Asume `fechas` ya viene ordenada ascendente y sin
+ * duplicados. Mismo cuidado que el resto del archivo: Date.UTC, nunca el
+ * local time del browser.
+ */
+export function agruparFechasConsecutivas(fechas: string[]): string[][] {
+  if (fechas.length === 0) return [];
+
+  const grupos: string[][] = [[fechas[0]]];
+  for (let i = 1; i < fechas.length; i++) {
+    const grupoActual = grupos[grupos.length - 1];
+    const ultima = grupoActual[grupoActual.length - 1];
+    const [anio, mes, dia] = ultima.split("-").map(Number);
+    const siguienteEsperada = new Date(Date.UTC(anio, mes - 1, dia + 1))
+      .toISOString()
+      .slice(0, 10);
+    if (fechas[i] === siguienteEsperada) {
+      grupoActual.push(fechas[i]);
+    } else {
+      grupos.push([fechas[i]]);
+    }
+  }
+  return grupos;
+}
+
+/**
  * Efecto de un movimiento sobre el saldo en días (spec sección 5).
  * - suma: se suma la cantidad tal cual (incluye ajuste_manual, donde el
  *   admin ya carga el signo en `cantidad`)

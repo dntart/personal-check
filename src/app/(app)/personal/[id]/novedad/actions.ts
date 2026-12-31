@@ -15,6 +15,7 @@ import {
   esBloque30,
   formatearMinutosComoHoras,
   puedeCompensarHoras,
+  agruparFechasConsecutivas,
   CODIGO_HORAS_EXTRA_COMPENSADAS,
 } from "@/lib/personal/reglas";
 import { enviarEmail } from "@/lib/resend";
@@ -117,6 +118,13 @@ export async function cargarNovedad(
   // por 1, no cambia nada.
   const cantidadPorDia = parsed.data.cantidad / fechas.length;
 
+  // Los días consecutivos quedan en un único movimiento (AGREGADO
+  // 2026-12-30, a pedido de Dante: una licencia larga, ej. 30 días
+  // seguidos, no debería ensuciar Novedades con 30 filas idénticas) — solo
+  // los días salteados (ej. lunes/martes/miércoles de varias semanas)
+  // generan movimientos separados.
+  const grupos = agruparFechasConsecutivas(fechas);
+
   const adjuntoUrl = String(formData.get("adjuntoUrl") ?? "").trim() || null;
   // TEMPORAL (2026-09-17, a pedido explícito de Dante): el bucket de
   // Supabase Storage para las fotos de justificativo todavía no existe, así
@@ -134,25 +142,25 @@ export async function cargarNovedad(
   const { data: movimientosCreados, error } = await supabase
     .from("movimientos")
     .insert(
-      fechas.map((fecha) => ({
+      grupos.map((grupo) => ({
         organizacion_id: sesion.organizacionId,
         operario_id: operarioId,
         admin_id: sesion.id,
         tipo_movimiento_id: parsed.data.tipoMovimientoId,
-        fecha,
-        cantidad: cantidadPorDia,
+        fecha: grupo[0],
+        cantidad: cantidadPorDia * grupo.length,
         observaciones: parsed.data.observaciones ?? null,
         adjunto_url: adjuntoUrl,
       })),
     )
-    .select("id, fecha");
+    .select("id, fecha, cantidad");
 
   if (error || !movimientosCreados || movimientosCreados.length === 0) {
     return { error: "No se pudo guardar la novedad." };
   }
 
-  // No se audita con el "cantidad" total del formulario: cada fila guardó
-  // cantidadPorDia, que es lo que de verdad quedó en la base.
+  // No se audita con el "cantidad"/"fechas" del formulario: cada fila
+  // guardó su propia fecha de inicio y la cantidad ya agrupada.
   const {
     fechas: _fechas,
     cantidad: _cantidadTotal,
@@ -169,7 +177,7 @@ export async function cargarNovedad(
         datosNuevos: {
           ...datosComunes,
           fecha: m.fecha,
-          cantidad: cantidadPorDia,
+          cantidad: m.cantidad,
         },
       }),
     ),

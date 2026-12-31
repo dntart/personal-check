@@ -9,6 +9,7 @@ import {
   formatearFecha,
   formatearFechaLarga,
   puedeCompensarHoras,
+  agruparFechasConsecutivas,
   CODIGO_COMPENSADO_TOMADO,
 } from "@/lib/personal/reglas";
 import { SelectorCalendarioMultiple } from "@/components/SelectorCalendarioMultiple";
@@ -124,13 +125,17 @@ export function NovedadForm({
   // "Cantidad" ya es el total (ver más arriba) — se reparte en partes
   // iguales al guardar, por eso acá alcanza con redondear para mostrar.
   const cantidadPorDia = Math.round((cantidad / fechas.length) * 100) / 100;
+  // Los días consecutivos se agrupan en un solo movimiento al guardar (ver
+  // actions.ts) — esta es la cantidad real de novedades que se van a crear,
+  // no necesariamente igual a la cantidad de días elegidos.
+  const grupos = agruparFechasConsecutivas(fechas);
 
   // Subcategorías (ej. "Falta justificada" con Día compensado / Certificado
   // médico / Certificado de estudio / Otras razones particulares, agregado
   // 2026-12-04) se agrupan en el desplegable con <optgroup> — el resto sigue
   // suelto, igual que siempre.
   const sinGrupo = tiposSeleccionables.filter((t) => !t.grupo);
-  const grupos = [
+  const gruposTipo = [
     ...new Set(tiposSeleccionables.map((t) => t.grupo).filter(Boolean)),
   ] as string[];
 
@@ -152,7 +157,7 @@ export function NovedadForm({
               {t.nombre}
             </option>
           ))}
-          {grupos.map((grupo) => (
+          {gruposTipo.map((grupo) => (
             <optgroup key={grupo} label={grupo}>
               {tiposSeleccionables
                 .filter((t) => t.grupo === grupo)
@@ -288,7 +293,12 @@ export function NovedadForm({
         {fechas.length > 1 && (
           <p className="text-xs opacity-60">
             Es el total de esta carga — se reparte en partes iguales entre los{" "}
-            {fechas.length} días elegidos ({cantidadPorDia} por día).
+            {fechas.length} días elegidos ({cantidadPorDia} por día). Se van a
+            crear {grupos.length}{" "}
+            {grupos.length === 1 ? "novedad" : "novedades"}
+            {grupos.length !== fechas.length
+              ? " (los días consecutivos quedan agrupados en una sola)."
+              : "."}
           </p>
         )}
       </div>
@@ -391,8 +401,8 @@ export function NovedadForm({
       >
         {enviando
           ? "Guardando…"
-          : fechas.length > 1
-            ? `Cargar ${fechas.length} novedades`
+          : grupos.length > 1
+            ? `Cargar ${grupos.length} novedades`
             : "Cargar novedad"}
       </button>
     </form>

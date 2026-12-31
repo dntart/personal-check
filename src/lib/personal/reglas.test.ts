@@ -5,6 +5,7 @@ import {
   formatearFecha,
   formatearFechaLarga,
   formatearFechaConDia,
+  agruparFechasConsecutivas,
   calcularEfecto,
   formatearMinutosComoHoras,
   esAdministracion,
@@ -54,6 +55,52 @@ describe("formatearFechaConDia", () => {
   it("agrega el día de la semana corto entre paréntesis", () => {
     expect(formatearFechaConDia("2026-12-28")).toBe("28/12/2026 (Lun)");
     expect(formatearFechaConDia("2026-12-20")).toBe("20/12/2026 (Dom)");
+  });
+});
+
+describe("agruparFechasConsecutivas", () => {
+  it("lista vacía da lista vacía", () => {
+    expect(agruparFechasConsecutivas([])).toEqual([]);
+  });
+
+  it("un solo día queda en su propio grupo", () => {
+    expect(agruparFechasConsecutivas(["2027-01-25"])).toEqual([["2027-01-25"]]);
+  });
+
+  it("días consecutivos quedan en un único grupo", () => {
+    expect(
+      agruparFechasConsecutivas(["2027-01-04", "2027-01-05", "2027-01-06"]),
+    ).toEqual([["2027-01-04", "2027-01-05", "2027-01-06"]]);
+  });
+
+  it("días salteados (ej. lunes a miércoles de varias semanas) quedan en grupos separados", () => {
+    expect(
+      agruparFechasConsecutivas([
+        "2027-01-04",
+        "2027-01-05",
+        "2027-01-06",
+        "2027-01-11",
+        "2027-01-12",
+        "2027-01-13",
+        "2027-01-25",
+      ]),
+    ).toEqual([
+      ["2027-01-04", "2027-01-05", "2027-01-06"],
+      ["2027-01-11", "2027-01-12", "2027-01-13"],
+      ["2027-01-25"],
+    ]);
+  });
+
+  it("un rango largo cruzando de mes queda en un único grupo", () => {
+    const resultado = agruparFechasConsecutivas([
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+    ]);
+    expect(resultado).toEqual([
+      ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"],
+    ]);
   });
 });
 
